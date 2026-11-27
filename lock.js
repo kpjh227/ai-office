@@ -367,13 +367,14 @@
     if (isLocked()) {
       if (el.screen) { el.screen.classList.remove('is-opening'); }
       paintDots();
-      bindPad();
     } else if (el.screen) {
       /* 세션/기억 상태로 이미 해제된 경우: 잠금 화면은 숨긴 상태로 둡니다. */
       el.screen.classList.remove('is-opening');
       el.screen.removeAttribute('aria-modal');
       liveRestore();
     }
+    /* 이미 해제된 채 열렸더라도 '지금 잠그기' 뒤에 키패드가 바로 동작하도록 항상 연결합니다. */
+    bindPad();
     bindKeyboard();
     bindLockButtons();
   }
