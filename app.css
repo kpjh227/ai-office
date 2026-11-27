@@ -1250,6 +1250,9 @@ input[type="date"].field-box { color-scheme: dark; }
   .room-head { padding: 6px 12px 0; }
   .mode-row { padding: 3px 10px 5px; }
   .chat-head { padding: 6px 12px 4px; }
+  .live-log { margin: 0 8px 4px; padding: 5px 8px 4px; }
+  .ll-list { max-height: 46px; }
+  .ll-stamp { display: none; }
   .quick-row { padding: 0 10px 6px; }
   .chip { padding: 4px 9px; font-size: 11px; }
   .msgs { padding: 4px 10px 10px; gap: 8px; min-height: 92px; }

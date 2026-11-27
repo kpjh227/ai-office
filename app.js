@@ -1786,6 +1786,7 @@
         '<span class="ll-msg">' + esc(it.text || '') + '</span>' +
         '</div>';
     }).join('');
+    list.scrollTop = list.scrollHeight;
   }
 
   function renderLiveAgenda() {
