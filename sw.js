@@ -1,5 +1,5 @@
 /* 나의 AI 오피스 — 오프라인 캐시 (서비스 워커) */
-const CACHE = 'ai-office-v8';
+const CACHE = 'ai-office-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -35,6 +35,14 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // 외부 API 호출은 그대로 통과
+
+  // 실제 업무 현황은 캐시에 담지 않고 항상 네트워크에서 새로 받습니다.
+  if (url.pathname.endsWith('/live-status.json')) {
+    event.respondWith(
+      fetch(req, { cache: 'no-store' }).catch(() => new Response('', { status: 504, statusText: 'live-status offline' }))
+    );
+    return;
+  }
 
   if (req.mode === 'navigate') {
     event.respondWith(

@@ -250,7 +250,7 @@
     }, 1400);
   }
 
-  function finishUnlock() {
+  function finishUnlock(pin) {
     var remember = !!(el.remember && el.remember.checked);
     writeStore('session', KEY_SESSION, '1');
     writeStore('local', KEY_REMEMBER, remember ? '1' : null);
@@ -263,6 +263,8 @@
       entry = '';
       paintDots();
     }, 360);
+    /* 잠금이 풀린 순간에만 실제 업무 현황 암호를 풉니다 */
+    if (pin) Live.unlock(pin);
   }
 
   function submit() {
@@ -270,7 +272,7 @@
     var guess = entry;
     matches(guess).then(function (ok) {
       busy = false;
-      if (ok) { finishUnlock(); }
+      if (ok) { finishUnlock(guess); }
       else { showError(); }
     }, function () {
       busy = false;
@@ -330,6 +332,7 @@
 
   /* ---------------- 잠그기 / 해제 ---------------- */
   function lock() {
+    Live.forget();
     writeStore('session', KEY_SESSION, null);
     writeStore('local', KEY_REMEMBER, null);
     entry = '';
@@ -369,16 +372,211 @@
       /* 세션/기억 상태로 이미 해제된 경우: 잠금 화면은 숨긴 상태로 둡니다. */
       el.screen.classList.remove('is-opening');
       el.screen.removeAttribute('aria-modal');
+      liveRestore();
     }
     bindKeyboard();
     bindLockButtons();
   }
+
+  /* ============================================================
+     실제 업무 현황 연동 (live-status.json)
+     - 저장소가 공개이므로 현황은 평문이 아니라 암호문으로만 올라갑니다.
+       { v, alg, kdf, salt, iv, ct }  (AES-256-GCM, PBKDF2-SHA256 키 유도)
+     - 키는 PIN을 맞혀 잠금이 풀린 순간에만 만들어지고, 탭을 닫거나
+       '지금 잠그기'를 누르면 메모리와 sessionStorage 에서 함께 지워집니다.
+     ============================================================ */
+  var LIVE_URL = './live-status.json';
+  var LIVE_KEY_STORE = 'aiOffice.liveKey.v1';
+  var LIVE_ITER = 250000;
+
+  var Live = {
+    key: null,
+    data: null,
+    updatedAt: null,
+    state: 'locked',   /* locked · loading · ready · empty · error · unsupported */
+    message: '',
+    busy: false
+  };
+
+  function hasSubtle() {
+    return !!(window.crypto && window.crypto.subtle && typeof window.TextEncoder === 'function');
+  }
+
+  function liveEmit() {
+    try {
+      document.dispatchEvent(new CustomEvent('ai-office-live', { detail: {
+        state: Live.state, data: Live.data, updatedAt: Live.updatedAt, message: Live.message
+      } }));
+    } catch (e) { /* 이벤트를 못 써도 화면은 다음 렌더에 반영됩니다 */ }
+  }
+
+  function liveSet(state, message) {
+    Live.state = state;
+    Live.message = message || '';
+    liveEmit();
+  }
+
+  function b64ToBytes(b64) {
+    var s = String(b64 || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = window.atob(s);
+    var out = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function bytesToB64(buf) {
+    var b = new Uint8Array(buf), s = '', i;
+    for (i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return window.btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  async function liveFetchEnvelope() {
+    var res = await fetch(LIVE_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) {
+      var err = new Error('http-' + res.status);
+      err.code = res.status === 404 ? 'no-file' : 'http';
+      throw err;
+    }
+    return await res.json();
+  }
+
+  async function deriveLiveKey(pin, saltB64, iter) {
+    var rounds = parseInt(iter, 10);
+    if (!rounds || rounds < 1000) rounds = LIVE_ITER;
+    var base = await window.crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']
+    );
+    return await window.crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: b64ToBytes(saltB64), iterations: rounds, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']
+    );
+  }
+
+  async function openEnvelope(env, key) {
+    if (!env || Number(env.v) !== 1 || !env.iv || !env.ct) {
+      var bad = new Error('bad-envelope');
+      bad.code = 'bad-envelope';
+      throw bad;
+    }
+    var plain = await window.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(env.iv) }, key, b64ToBytes(env.ct)
+    );
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  function liveApply(data) {
+    Live.data = data;
+    Live.updatedAt = (data && data.updatedAt) || null;
+    Live.state = 'ready';
+    Live.message = '';
+    liveEmit();
+  }
+
+  function liveFail(err, hadData) {
+    var code = (err && err.code) || '';
+    var name = (err && (err.name || '')) + '';
+    var msg = '현황을 불러오지 못했습니다';
+    if (code === 'no-file') msg = '아직 올린 현황이 없습니다';
+    else if (code === 'bad-envelope') msg = '현황 파일 형식을 읽지 못했습니다';
+    else if (name === 'OperationError') msg = '이 PIN으로는 현황을 열 수 없습니다';
+    else if (code === 'http') msg = '현황 파일을 받지 못했습니다';
+    if (hadData && Live.data) {
+      Live.message = msg + ' · 마지막 값을 표시 중';
+      Live.state = 'ready';
+      liveEmit();
+      return;
+    }
+    Live.data = null;
+    liveSet('error', msg);
+  }
+
+  /* 잠금 해제 직후: PIN → 키 유도 → 복호화 → 키를 세션에만 보관 */
+  async function liveUnlock(pin) {
+    if (!pin) return;
+    if (!hasSubtle()) {
+      liveSet('unsupported', 'https 주소에서만 실시간 연동이 열립니다');
+      return;
+    }
+    Live.busy = true;
+    liveSet('loading', '');
+    try {
+      var env = await liveFetchEnvelope();
+      var key = await deriveLiveKey(pin, env.salt, env.iter);
+      var data = await openEnvelope(env, key);
+      Live.key = key;
+      try { sessionStorage.setItem(LIVE_KEY_STORE, bytesToB64(await window.crypto.subtle.exportKey('raw', key))); } catch (e) { /* 저장이 막혀도 이번 화면은 동작 */ }
+      liveApply(data);
+    } catch (err) {
+      liveFail(err, false);
+    } finally {
+      Live.busy = false;
+    }
+  }
+
+  /* 새로고침: 같은 키로 최신 암호문을 다시 받아 풉니다 */
+  async function liveRefresh() {
+    if (Live.busy || !Live.key) return;
+    Live.busy = true;
+    try {
+      var env = await liveFetchEnvelope();
+      var data = await openEnvelope(env, Live.key);
+      liveApply(data);
+    } catch (err) {
+      liveFail(err, true);
+    } finally {
+      Live.busy = false;
+    }
+  }
+
+  /* 탭을 새로 고침해도 세션 키가 남아 있으면 다시 열립니다 */
+  async function liveRestore() {
+    var raw = null;
+    try { raw = sessionStorage.getItem(LIVE_KEY_STORE); } catch (e) { raw = null; }
+    if (!raw || !hasSubtle()) {
+      if (!raw) liveSet('locked', '');
+      else liveSet('unsupported', 'https 주소에서만 실시간 연동이 열립니다');
+      return;
+    }
+    try {
+      Live.key = await window.crypto.subtle.importKey(
+        'raw', b64ToBytes(raw), 'AES-GCM', true, ['decrypt']
+      );
+      Live.busy = true;
+      liveSet('loading', '');
+      var env = await liveFetchEnvelope();
+      var data = await openEnvelope(env, Live.key);
+      liveApply(data);
+    } catch (err) {
+      Live.key = null;
+      try { sessionStorage.removeItem(LIVE_KEY_STORE); } catch (e) {}
+      if ((err && err.code) === 'no-file') liveSet('empty', '아직 올린 현황이 없습니다');
+      else liveSet('locked', '');
+    } finally {
+      Live.busy = false;
+    }
+  }
+
+  /* 잠글 때: 키와 복호화된 내용을 즉시 지웁니다 */
+  function liveForget() {
+    Live.key = null;
+    Live.data = null;
+    Live.updatedAt = null;
+    try { sessionStorage.removeItem(LIVE_KEY_STORE); } catch (e) {}
+    liveSet('locked', '');
+  }
+
+  Live.unlock = liveUnlock;
+  Live.refresh = liveRefresh;
+  Live.restore = liveRestore;
+  Live.forget = liveForget;
 
   /* 앱에서 쓸 수 있는 최소한의 인터페이스 */
   window.AIOfficeLock = {
     lock: lock,
     isLocked: isLocked
   };
+  window.AIOfficeLive = Live;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

@@ -1077,6 +1077,10 @@
     if (phase === 'off' && id === 'nico') return '야간 당직 중입니다. 급한 일이 생기면 바로 부르세요.';
     if (pose !== 'typing' && POSE_LINE[pose]) return pick(POSE_LINE[pose]);
 
+    /* 실제 작업 현황이 있으면 그 문구를 그대로 보여줍니다 */
+    var liveText = liveStaff(id);
+    if (liveText) return liveText;
+
     if (id === 'nico') {
       if (phase === 'lunch') return '점심 드시고 오세요, 사장님. 커피는 제가 내렸습니다.';
       if (phase === 'commute') return '좋은 아침입니다! 다섯 명 모두 출근 준비됐습니다.';
@@ -1129,7 +1133,8 @@
     bubbleId = id;
 
     var bot = staffById(id);
-    $('.bubble-who', b).textContent = staffLabel(bot) + ' · ' + bot.team;
+    var liveText = liveStaff(id);
+    $('.bubble-who', b).textContent = staffLabel(bot) + ' · ' + bot.team + (liveText ? ' · 실시간' : '');
     $('.bubble-text', b).textContent = staffLine(id);
 
     var seatBox = seat.getBoundingClientRect();
@@ -1564,6 +1569,7 @@
         statusPill(b.id) +
         '</div>' +
         '<div class="bot-duty">' + b.duty.map(function (d) { return '<span class="tag">' + esc(d) + '</span>'; }).join('') + '</div>' +
+        (liveStaff(b.id) ? '<div class="bot-live"><span class="live-tag">실시간</span><span>' + esc(liveStaff(b.id)) + '</span></div>' : '') +
         '<div class="bot-meta"><svg><use href="#i-clock"/></svg>근무 09:00~18:00 · 담당 안건 ' + n + '건</div>' +
         '<div class="bot-foot">' +
         '<button class="btn sm" data-call="' + b.id + '">오피스에서 부르기</button>' +
@@ -1681,6 +1687,158 @@
       addMsg({ who: 'nico', text: '아래 버튼으로 전체 회의를 열거나, 직원 이름을 불러 바로 지시하실 수 있습니다.' });
     }
     saveChat();
+  }
+
+  /* ---------------- 실시간 연동 (live-status.json) ----------------
+     잠금이 풀린 뒤 lock.js 가 복호화해 둔 실제 업무 현황을 화면에 반영합니다.
+     현황이 없는 동안에는 기존 시뮬레이션 화면이 그대로 동작합니다. */
+  var LIVE_STATUS = { done: '완료', doing: '진행 중', waiting: '대기' };
+
+  function liveApi() { return window.AIOfficeLive || null; }
+  function liveReady() {
+    var L = liveApi();
+    return L && L.state === 'ready' && L.data ? L.data : null;
+  }
+  function liveStaff(id) {
+    var d = liveReady();
+    return d && d.staff && d.staff[id] ? String(d.staff[id]) : '';
+  }
+  function findStaff(id) {
+    var all = allStaff();
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  function liveStamp() {
+    var L = liveApi();
+    if (!L || !L.updatedAt) return '';
+    var d = new Date(L.updatedAt);
+    if (isNaN(d.getTime())) return '';
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' 기준';
+  }
+
+  function renderLiveStrip() {
+    var strip = $('#liveStrip');
+    if (!strip) return;
+    var L = liveApi();
+    var st = (L && L.state) || 'locked';
+    strip.setAttribute('data-state', st);
+    var txt = $('#liveStripText'), meta = $('#liveStripMeta'), btn = $('#liveRefresh');
+    var tag = $('#liveSettingsTag');
+    if (tag) tag.textContent = st === 'ready' ? '연동됨' : (st === 'loading' ? '불러오는 중' : (st === 'error' ? '오류' : '잠김'));
+    if (!txt) return;
+    if (st === 'ready') {
+      txt.textContent = '실시간 연동됨';
+      if (meta) meta.textContent = (L.message ? L.message : liveStamp());
+      if (btn) { btn.hidden = false; btn.setAttribute('data-act', 'refresh'); btn.title = '실시간 현황 새로고침'; }
+    } else if (st === 'loading') {
+      txt.textContent = '실시간 현황 불러오는 중…';
+      if (meta) meta.textContent = '';
+      if (btn) btn.hidden = true;
+    } else if (st === 'empty') {
+      txt.textContent = '실시간 연동 대기';
+      if (meta) meta.textContent = (L && L.message) || '아직 올린 현황이 없습니다';
+      if (btn) { btn.hidden = false; btn.setAttribute('data-act', 'refresh'); btn.title = '실시간 현황 새로고침'; }
+    } else if (st === 'error') {
+      txt.textContent = '실시간 연동 오류';
+      if (meta) meta.textContent = (L && L.message) || '';
+      if (btn) { btn.hidden = false; btn.setAttribute('data-act', 'refresh'); btn.title = '다시 불러오기'; }
+    } else if (st === 'unsupported') {
+      txt.textContent = '실시간 연동 잠금';
+      if (meta) meta.textContent = (L && L.message) || '';
+      if (btn) btn.hidden = true;
+    } else {
+      txt.textContent = '실시간 연동 잠김';
+      if (meta) meta.textContent = 'PIN을 한 번 더 입력하면 표시됩니다';
+      if (btn) { btn.hidden = false; btn.setAttribute('data-act', 'unlock'); btn.title = 'PIN 입력해서 실시간 현황 열기'; }
+    }
+  }
+
+  function renderLiveLog() {
+    var box = $('#liveLog'), list = $('#liveLogList');
+    if (!box || !list) return;
+    var d = liveReady();
+    if (!d || !d.log || !d.log.length) {
+      box.hidden = true; list.innerHTML = ''; return;
+    }
+    box.hidden = false;
+    var t = $('#liveLogTime');
+    if (t) t.textContent = liveStamp();
+    list.innerHTML = d.log.slice(-14).map(function (it) {
+      var bot = findStaff(it.who);
+      var who = bot ? staffLabel(bot) : (it.who || '오피스');
+      var color = bot ? bot.color : '#9dbcff';
+      return '<div class="ll-item" style="--m-color:' + color + '">' +
+        '<span class="ll-time">' + esc(it.time || '') + '</span>' +
+        '<span class="ll-who">' + esc(who) + '</span>' +
+        '<span class="ll-msg">' + esc(it.text || '') + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderLiveAgenda() {
+    var box = $('#liveAgenda'), list = $('#liveAgendaList');
+    if (!box || !list) return;
+    var d = liveReady();
+    if (!d || !d.agendas || !d.agendas.length) {
+      box.hidden = true; list.innerHTML = ''; return;
+    }
+    box.hidden = false;
+    var t = $('#liveAgendaTime');
+    if (t) t.textContent = liveStamp();
+    list.innerHTML = d.agendas.map(function (a) {
+      var st = LIVE_STATUS[a.status] ? a.status : 'doing';
+      var dl = a.due ? dLabel(a.due) : '';
+      var link = a.link
+        ? '<a class="la-link" href="' + esc(a.link) + '" target="_blank" rel="noopener">결과물 열기 ↗</a>'
+        : '';
+      return '<div class="la-item" data-status="' + st + '">' +
+        '<div class="la-top"><span class="la-status ' + st + '">' + esc(LIVE_STATUS[st]) + '</span>' +
+        '<span class="la-title">' + esc(a.title) + '</span></div>' +
+        '<div class="la-meta">' + (a.owner ? '<span class="la-owner">' + esc(a.owner) + '</span>' : '') +
+        (dl ? '<span class="d-day ' + dClass(a.due) + '">' + dl + ' · ' + prettyDate(a.due) + '</span>' : '') +
+        '</div>' +
+        (a.result ? '<div class="la-result">' + esc(a.result) + '</div>' : '') +
+        link + '</div>';
+    }).join('');
+  }
+
+  function renderLive() {
+    renderLiveStrip();
+    renderLiveLog();
+    renderLiveAgenda();
+    if ($('#tab-bots') && $('#tab-bots').classList.contains('active')) renderStaff();
+  }
+
+  function bindLive() {
+    var btn = $('#liveRefresh');
+    if (btn) btn.addEventListener('click', function () {
+      var L = liveApi();
+      if (!L) return;
+      if (btn.getAttribute('data-act') === 'unlock') {
+        if (window.AIOfficeLock && !window.AIOfficeLock.isLocked()) window.AIOfficeLock.lock();
+        else toast('PIN을 입력하면 실시간 현황이 열립니다');
+        return;
+      }
+      if (L.state === 'ready') { L.refresh(); toast('실시간 현황을 새로 불러옵니다'); }
+      else { L.refresh(); }
+    });
+    document.addEventListener('ai-office-live', renderLive);
+    var sbtn = $('#liveSettingsRefresh');
+    if (sbtn) sbtn.addEventListener('click', function () {
+      var L = liveApi();
+      if (!L) return;
+      if (L.state === 'ready') { L.refresh(); toast('실시간 현황을 새로 불러옵니다'); }
+      else if (window.AIOfficeLock && !window.AIOfficeLock.isLocked()) window.AIOfficeLock.lock();
+      else toast('PIN을 입력하면 실시간 현황이 열립니다');
+    });
+    document.addEventListener('visibilitychange', function () {
+      var L = liveApi();
+      if (document.visibilityState === 'visible' && L && L.state === 'ready') L.refresh();
+    });
+    setInterval(function () {
+      var L = liveApi();
+      if (document.visibilityState === 'visible' && L && L.state === 'ready') L.refresh();
+    }, 120000);
   }
 
   /* ---------------- 이벤트 연결 ---------------- */
@@ -1937,7 +2095,9 @@
     tickClock();
     setInterval(tickClock, 15000);
     bind();
+    bindLive();
     renderAll();
+    renderLive();
     seedChatIfEmpty();
     renderChat();
     updateAIStatus('idle');
