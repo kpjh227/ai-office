@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5" />
+<title>나의 AI 오피스</title>
+<meta name="description" content="AI 비서실 — 5명의 AI 직원과 함께 오늘의 안건을 정리하는 개인 오피스." />
+<meta name="theme-color" content="#0b0e13" />
+<meta name="color-scheme" content="dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="AI 오피스" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+
+<!-- ============ 아이콘 심볼 ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-room" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.4 20.2h17.2"/><path d="M5.4 20.2V9.4l6.6-4.6 6.6 4.6v10.8"/>
+      <path d="M9.2 20.2v-5.4h5.6v5.4"/><path d="M12 4.8V2.6"/>
+    </symbol>
+    <symbol id="i-agenda" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="3.5" width="16" height="17" rx="3.2"/><path d="M8.2 9.2l1.9 1.9 3.6-3.6"/><path d="M8.4 15.4h7.2"/>
+    </symbol>
+    <symbol id="i-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9.2" cy="8.6" r="3.2"/><path d="M3.2 19.4c0-3.1 2.7-5.2 6-5.2s6 2.1 6 5.2"/>
+      <circle cx="17" cy="9.6" r="2.4"/><path d="M16 14.4c2.8.1 4.8 2 4.8 4.6"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7.5h4.5M12.5 7.5H20M4 16.5h7.5M15.5 16.5H20"/><circle cx="10.2" cy="7.5" r="2.1"/><circle cx="13.6" cy="16.5" r="2.1"/>
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 12l15-7-6.4 15-2.2-6.2z"/><path d="M10.9 13.8L19.5 5"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4.5V10h-5.3"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 12.6l4.7 4.7L19.6 7"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.8 6.6h14.4M9.4 6.6V4.8h5.2v1.8M6.6 6.6l.8 12.2a1.7 1.7 0 0 0 1.7 1.6h5.8a1.7 1.7 0 0 0 1.7-1.6l.8-12.2"/>
+    </symbol>
+    <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 19V5"/><path d="M6.4 10.6L12 5l5.6 5.6"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4v10.5"/><path d="M7.8 10.6L12 14.8l4.2-4.2"/><path d="M5 19.2h14"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M12 5.4v13.2M5.4 12h13.2"/>
+    </symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.4 8.6h12.8v5.6a5 5 0 0 1-5 5h-2.8a5 5 0 0 1-5-5z"/>
+      <path d="M17.2 10.2h1.4a2.2 2.2 0 0 1 0 4.4h-1.4"/><path d="M8 5.4V3.6M11.6 5.4V3.6"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3.2 2"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <!-- ============ 헤더 ============ -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">ㄴ</div>
+      <div class="brand-text">
+        <h1>나의 AI 오피스</h1>
+        <p><span class="pulse-dot" aria-hidden="true"></span> AI 비서실 · <span id="staffLine">5명 근무 중</span></p>
+      </div>
+    </div>
+    <div class="clock-box">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-sub"><span id="clockDate">--월 --일</span></div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ============ 오피스 ============ -->
+    <section class="tab-panel active" id="tab-meeting" role="tabpanel" aria-label="오피스">
+      <div class="room-card" id="roomCard" data-light="day">
+        <div class="room-head">
+          <span class="room-title"><span class="pulse-dot" aria-hidden="true"></span> 오피스 <em>회의실 · 탕비실 · 업무 데스크</em></span>
+          <span class="room-cap" id="roomCap">5명 근무 중</span>
+        </div>
+
+        <div class="mode-row" id="modeRow" role="group" aria-label="시간대 체험">
+          <button class="mode-chip on" data-mode="live" aria-pressed="true"><span class="mc-ico"></span>실시간</button>
+          <button class="mode-chip" data-mode="commute" aria-pressed="false">출근 09:00</button>
+          <button class="mode-chip" data-mode="lunch" aria-pressed="false">점심·탕비실</button>
+          <button class="mode-chip" data-mode="meeting" aria-pressed="false">회의</button>
+          <button class="mode-chip" data-mode="off" aria-pressed="false">퇴근 18:00</button>
+        </div>
+
+        <div class="stage" id="stage" data-scene="work" data-light="day" data-win="day">
+          <svg class="scene" viewBox="0 0 360 300" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#27344b"/><stop offset=".6" stop-color="#1c2636"/><stop offset="1" stop-color="#17202c"/>
+              </linearGradient>
+              <linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#38291f"/><stop offset="1" stop-color="#1c1511"/>
+              </linearGradient>
+              <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#b18454"/><stop offset=".5" stop-color="#8a5d38"/><stop offset="1" stop-color="#664226"/>
+              </linearGradient>
+              <linearGradient id="gWoodDark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#8a6039"/><stop offset="1" stop-color="#573920"/>
+              </linearGradient>
+              <linearGradient id="gSkyMorning" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#9dd8f5"/><stop offset="1" stop-color="#ffe3c0"/>
+              </linearGradient>
+              <linearGradient id="gSkyDay" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#6cc0ee"/><stop offset="1" stop-color="#d9f1ff"/>
+              </linearGradient>
+              <linearGradient id="gSkySunset" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f7a35c"/><stop offset=".55" stop-color="#f47a6c"/><stop offset="1" stop-color="#7b5b8f"/>
+              </linearGradient>
+              <linearGradient id="gSkyNight" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#101a33"/><stop offset="1" stop-color="#2b3c60"/>
+              </linearGradient>
+              <linearGradient id="gScreen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#a8ddff"/><stop offset="1" stop-color="#4f8fd0"/>
+              </linearGradient>
+              <linearGradient id="gSteel" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#dbe4ec"/><stop offset="1" stop-color="#9aabbb"/>
+              </linearGradient>
+              <radialGradient id="gGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="#ffb46b" stop-opacity=".28"/>
+                <stop offset="1" stop-color="#ffb46b" stop-opacity="0"/>
+              </radialGradient>
+              <pattern id="pTile" width="18" height="18" patternUnits="userSpaceOnUse">
+                <rect width="18" height="18" fill="#2b323b"/>
+                <rect width="9" height="9" fill="#323a45"/>
+                <rect x="9" y="9" width="9" height="9" fill="#323a45"/>
+              </pattern>
+              <clipPath id="clipWin"><rect x="10.5" y="10.5" width="74" height="52" rx="2.5"/></clipPath>
+            </defs>
+
+            <!-- 벽 / 바닥 -->
+            <rect x="0" y="0" width="360" height="105" fill="url(#gWall)"/>
+            <rect x="0" y="105" width="360" height="195" fill="url(#gFloor)"/>
+            <g stroke="#4c392a" stroke-width=".7" opacity=".5">
+              <path d="M0 124h360M0 144h360M0 166h360M0 190h360M0 216h360M0 244h360M0 268h360M0 292h360"/>
+            </g>
+            <g stroke="#4c392a" stroke-width=".5" opacity=".3">
+              <path d="M58 105v195M140 105v195M222 105v195M300 105v195"/>
+            </g>
+            <rect x="0" y="103" width="360" height="5.4" fill="#101724" opacity=".92"/>
+            <rect x="0" y="103" width="360" height="1.3" fill="#465872" opacity=".45"/>
+
+            <!-- 창문 -->
+            <g>
+              <rect x="8" y="8" width="78" height="58" rx="4.5" fill="#0d1522" stroke="#42546d" stroke-width="1.6"/>
+              <g clip-path="url(#clipWin)">
+                <g class="win-group win-morning">
+                  <rect x="10" y="10" width="75" height="53" fill="url(#gSkyMorning)"/>
+                  <circle cx="30" cy="30" r="6" fill="#fff8da" opacity=".95"/>
+                  <circle cx="30" cy="30" r="10" fill="#fff8da" opacity=".2"/>
+                  <path d="M10 50c8-6 15-2 22-6s12-1 18 3 14 2 25-1v17H10z" fill="#93bba6" opacity=".8"/>
+                  <path d="M10 57c10-4 18 0 26-2s14 1 22 3 11 0 17-2v7H10z" fill="#74a08d" opacity=".75"/>
+                  <g fill="#fff" opacity=".85">
+                    <ellipse cx="58" cy="23" rx="9" ry="4.2"/><ellipse cx="66" cy="21.6" rx="6" ry="3.2"/>
+                    <ellipse cx="36" cy="42" rx="7" ry="3"/>
+                  </g>
+                </g>
+                <g class="win-group win-day">
+                  <rect x="10" y="10" width="75" height="53" fill="url(#gSkyDay)"/>
+                  <circle cx="68" cy="24" r="5.4" fill="#fffbe6"/>
+                  <circle cx="68" cy="24" r="9" fill="#fffbe6" opacity=".22"/>
+                  <g fill="#aac8dc" opacity=".85">
+                    <rect x="14" y="42" width="12" height="21"/><rect x="28" y="33" width="10" height="30"/>
+                    <rect x="40" y="46" width="14" height="17"/><rect x="56" y="38" width="11" height="25"/>
+                    <rect x="69" y="45" width="14" height="18"/>
+                  </g>
+                  <g fill="#e2f4ff" opacity=".6">
+                    <rect x="17" y="46" width="2" height="2"/><rect x="22" y="52" width="2" height="2"/>
+                    <rect x="31" y="39" width="2" height="2"/><rect x="34" y="48" width="2" height="2"/>
+                    <rect x="59" y="44" width="2" height="2"/><rect x="73" y="50" width="2" height="2"/>
+                  </g>
+                  <g fill="#fff" opacity=".8">
+                    <ellipse cx="30" cy="21" rx="8" ry="3.6"/><ellipse cx="38" cy="19.4" rx="5" ry="2.8"/>
+                  </g>
+                </g>
+                <g class="win-group win-sunset">
+                  <rect x="10" y="10" width="75" height="53" fill="url(#gSkySunset)"/>
+                  <circle cx="52" cy="42" r="7" fill="#ffe1a8"/>
+                  <circle cx="52" cy="42" r="13" fill="#ffd08a" opacity=".22"/>
+                  <g fill="#5b4258" opacity=".9">
+                    <rect x="12" y="40" width="13" height="23"/><rect x="27" y="33" width="10" height="30"/>
+                    <rect x="39" y="44" width="12" height="19"/><rect x="60" y="38" width="10" height="25"/>
+                    <rect x="72" y="43" width="13" height="20"/>
+                  </g>
+                  <g fill="#ffd27a" opacity=".8">
+                    <rect x="15" y="45" width="2" height="2"/><rect x="21" y="52" width="2" height="2"/>
+                    <rect x="30" y="39" width="2" height="2"/><rect x="63" y="43" width="2" height="2"/>
+                    <rect x="76" y="49" width="2" height="2"/>
+                  </g>
+                </g>
+                <g class="win-group win-night">
+                  <rect x="10" y="10" width="75" height="53" fill="url(#gSkyNight)"/>
+                  <circle cx="62" cy="25" r="5.2" fill="#ffeab4"/>
+                  <circle cx="64.6" cy="23.6" r="4.4" fill="#1b2a49"/>
+                  <g fill="#eaf2ff" opacity=".9">
+                    <circle cx="24" cy="21" r=".9"/><circle cx="34" cy="15" r=".7"/><circle cx="45" cy="23" r=".8"/>
+                    <circle cx="20" cy="33" r=".6"/><circle cx="71" cy="40" r=".7"/><circle cx="50" cy="33" r=".6"/>
+                  </g>
+                  <g fill="#0d1729">
+                    <rect x="12" y="42" width="13" height="21"/><rect x="27" y="35" width="10" height="28"/>
+                    <rect x="39" y="46" width="12" height="17"/><rect x="53" y="39" width="10" height="24"/>
+                    <rect x="65" y="46" width="15" height="17"/>
+                  </g>
+                  <g fill="#ffd98a" opacity=".85">
+                    <rect x="15" y="46" width="2" height="2"/><rect x="21" y="53" width="2" height="2"/>
+                    <rect x="30" y="40" width="2" height="2"/><rect x="30" y="46" width="2" height="2"/>
+                    <rect x="42" y="50" width="2" height="2"/><rect x="56" y="43" width="2" height="2"/>
+                    <rect x="68" y="50" width="2" height="2"/><rect x="75" y="55" width="2" height="2"/>
+                  </g>
+                </g>
+              </g>
+              <path d="M47 8v58M8 37h78" stroke="#42546d" stroke-width="1.5"/>
+              <rect x="5" y="64" width="84" height="4" rx="2" fill="#4d5f78"/>
+            </g>
+
+            <!-- 창밖 빛 -->
+            <path class="sunbeam" d="M10 64 L86 64 L136 232 L-22 232 Z" fill="#ffe0a8" opacity=".06"/>
+
+            <!-- 벽시계 -->
+            <g transform="translate(100 25)">
+              <circle r="8" fill="#eef4fa" stroke="#465971" stroke-width="1.3"/>
+              <path d="M0 -4.4V0l2.8 1.8" stroke="#26313f" stroke-width="1.15" fill="none" stroke-linecap="round"/>
+              <circle r=".85" fill="#26313f"/>
+            </g>
+
+            <!-- 화이트보드 -->
+            <g>
+              <rect x="128" y="10" width="106" height="48" rx="3" fill="#eef2f5" stroke="#54677f" stroke-width="1.4"/>
+              <path d="M136 21h34M136 27h22M136 33h28M136 43h20M136 49h30" stroke="#93a8bb" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M180 21h46M180 27h30M180 37h46M180 43h26" stroke="#8399af" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
+              <path d="M166 30l7 7M173 30l-7 7" stroke="#e0705a" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+              <circle cx="225" cy="15" r="1.5" fill="#ff8a3d"/><circle cx="219" cy="15" r="1.5" fill="#46d5bf"/>
+              <path d="M232 40v12" stroke="#7d8b9b" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+
+            <!-- 탕비실 선반 -->
+            <g>
+              <rect x="236" y="14" width="112" height="3" rx="1.4" fill="#9a724c"/>
+              <path d="M242 13.4v-5h5v5z" fill="#f0e6da"/>
+              <path d="M250 13.4v-4.4h4.6v4.4z" fill="#cfe6ea"/>
+              <path d="M258 13.4v-5.4h4.8v5.4z" fill="#f0c8d4"/>
+              <rect x="268" y="7.6" width="6.6" height="5.8" rx="1.2" fill="#e7d9a8" opacity=".9"/>
+              <rect x="279" y="8.6" width="5.4" height="4.8" rx="1" fill="#9fd6c4" opacity=".9"/>
+              <path d="M292 13.4c0-3.6 1.2-5.8 3.4-7 2.2 1.2 3.4 3.4 3.4 7z" fill="#a8c89a" opacity=".9"/>
+              <rect x="304" y="8" width="4.6" height="5.4" rx="1" fill="#e2b3a0" opacity=".85"/>
+            </g>
+
+            <!-- 탕비실 벽 액자 -->
+            <g>
+              <rect x="296" y="18" width="22" height="17" rx="1.4" fill="#f0e6d6" stroke="#8a6a48" stroke-width="1"/>
+              <path d="M298 32c3-5 5-2 7-6s4-1 6 2 3 1 5-1v5h-18z" fill="#8fbfa2" opacity=".85"/>
+              <circle cx="302" cy="23" r="1.8" fill="#ffcf8a"/>
+            </g>
+
+            <!-- 탕비실 카운터 -->
+            <g>
+              <rect x="236" y="54" width="114" height="26" rx="2.5" fill="#7f5936"/>
+              <rect x="236" y="51.4" width="114" height="4.6" rx="2" fill="#bd8f58"/>
+              <g stroke="#5d3f26" stroke-width=".8" opacity=".7">
+                <path d="M242 58v21M300 58v21M332 58v21"/>
+              </g>
+              <!-- 커피머신 -->
+              <g>
+                <rect x="240" y="32" width="22" height="20" rx="2.4" fill="#2b3441" stroke="#4b5b70" stroke-width=".8"/>
+                <rect x="242.4" y="34.2" width="17" height="5.4" rx="1.2" fill="#111a24"/>
+                <circle cx="246" cy="36.8" r="1.2" fill="#ff8a3d"/>
+                <path d="M248 42.4h6v3.2h-6z" fill="#5b6a7c"/>
+                <path d="M251 45.6v3.2h3.4v1.6h-4.8" stroke="#93a3b6" stroke-width=".9" fill="none"/>
+                <rect x="250.4" y="49" width="4" height="2.6" rx=".8" fill="#e8dccf"/>
+              </g>
+              <!-- 정수기 -->
+              <g>
+                <rect x="266" y="38" width="16" height="14" rx="1.8" fill="#e2eaf0" stroke="#b1bfcd" stroke-width=".7"/>
+                <path d="M268.4 38v-6.2c0-1.6 2.6-2.8 5.6-2.8s5.6 1.2 5.6 2.8V38z" fill="#8ec4e0" opacity=".92"/>
+                <circle cx="271.4" cy="43" r="1.1" fill="#5e7188"/><circle cx="276.6" cy="43" r="1.1" fill="#5e7188"/>
+                <path d="M272.4 47.6h5.2" stroke="#9aa9ba" stroke-width="1"/>
+              </g>
+              <!-- 간식 바구니 -->
+              <g transform="translate(297 49)">
+                <path d="M-6.4 0h12.8l-1.6 5.4h-9.6z" fill="#c1915c"/>
+                <circle cx="-2.8" cy="-.8" r="1.7" fill="#e7b26a"/><circle cx="1.4" cy="-1.2" r="1.5" fill="#d98b5a"/>
+                <circle cx="4.4" cy=".2" r="1.3" fill="#f0d39a"/>
+              </g>
+              <!-- 냉장고 -->
+              <g>
+                <rect x="320" y="8" width="30" height="72" rx="3" fill="url(#gSteel)" stroke="#8494a6" stroke-width=".9"/>
+                <path d="M320 38h30" stroke="#8b9aab" stroke-width="1.1"/>
+                <path d="M344 15v13M344 44v13" stroke="#6e7f91" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="328" cy="25" r="2.6" fill="#ffd166" opacity=".85"/>
+                <rect x="324" y="46" width="7" height="9" rx=".8" fill="#fff" opacity=".75"/>
+                <path d="M325.6 48.6h4M325.6 51h3" stroke="#c2a06a" stroke-width=".7"/>
+              </g>
+            </g>
+
+            <!-- 구역 표찰 -->
+            <g font-family="inherit" font-size="6.4" font-weight="700" letter-spacing=".5" fill="#a3b5ca">
+              <g><rect x="26" y="87" width="68" height="11" rx="5.5" fill="#0e1622" opacity=".55"/><text x="60" y="94.8" text-anchor="middle">업무 데스크</text></g>
+              <g><rect x="160" y="87" width="52" height="11" rx="5.5" fill="#0e1622" opacity=".55"/><text x="186" y="94.8" text-anchor="middle">회의실</text></g>
+              <g><rect x="278" y="87" width="44" height="11" rx="5.5" fill="#0e1622" opacity=".55"/><text x="300" y="94.8" text-anchor="middle">탕비실</text></g>
+            </g>
+
+            <!-- 바닥: 업무 데스크 존 -->
+            <rect x="2" y="106" width="124" height="178" rx="9" fill="#365064" opacity=".22"/>
+            <rect x="2" y="106" width="124" height="178" rx="9" fill="none" stroke="#4f6b86" stroke-width=".8" stroke-dasharray="5 4" opacity=".45"/>
+
+            <!-- 바닥: 회의실 러그 -->
+            <g>
+              <rect x="128" y="106" width="118" height="108" rx="10" fill="#2f3f55" opacity=".72"/>
+              <rect x="128" y="106" width="118" height="108" rx="10" fill="none" stroke="#566c8d" stroke-width=".8" stroke-dasharray="5 4" opacity=".8"/>
+            </g>
+
+            <!-- 바닥: 탕비실 타일 -->
+            <g opacity=".42">
+              <rect x="248" y="106" width="108" height="194" fill="url(#pTile)"/>
+              <rect x="248" y="106" width="108" height="194" fill="none" stroke="#4f5b68" stroke-width=".8" stroke-dasharray="4 3"/>
+            </g>
+
+            <!-- 업무 데스크 6석 (2열 × 3행 · 마지막 자리는 신규 채용 대기석) -->
+            <g>
+              <g class="vac-ring">
+                <rect x="64" y="242" width="66" height="48" rx="7" fill="#7aa7ff" opacity=".07"/>
+                <rect x="64" y="242" width="66" height="48" rx="7" fill="none" stroke="#7aa7ff" stroke-width=".9" stroke-dasharray="4 3" opacity=".45"/>
+              </g>
+              <!-- 1행 -->
+              <g transform="translate(6 148)">
+                <rect x="0" y="0" width="60" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+                <rect x="0" y="20" width="60" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+                <rect x="0" y="0" width="60" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+                <g transform="translate(52 0)">
+                  <path d="M-7 0h14l2.6 2.8h-19.2z" fill="#a6b7c9"/>
+                  <path d="M-5.6 0v-9.2a1.4 1.4 0 0 1 1.4-1.4h8.4a1.4 1.4 0 0 1 1.4 1.4V0z" fill="#212a35" stroke="#4c5d70" stroke-width=".6"/>
+                  <rect class="scr" x="-4" y="-8.8" width="8" height="6" rx=".6" fill="url(#gScreen)" opacity=".92"/>
+                </g>
+                <g transform="translate(8 -1)">
+                  <ellipse cx="0" cy="3.4" rx="3.4" ry="1.1" fill="#0b0d10" opacity=".35"/>
+                  <path d="M-2.8 0h5.6l-.7 3.2a1 1 0 0 1-1 .8h-2.2a1 1 0 0 1-1-.8z" fill="#f0e9df"/>
+                  <ellipse cx="0" cy="0" rx="2.8" ry=".9" fill="#8a5a3b"/>
+                </g>
+                <rect x="30" y="11" width="12" height="7" rx=".8" fill="#f2ece2" opacity=".8" transform="rotate(-6 36 14)"/>
+              </g>
+              <g fill="#4a5d74"><rect x="20" y="177" width="20" height="9" rx="3.4"/><rect x="24" y="186" width="12" height="3.2" rx="1.4" opacity=".7"/></g>
+              <g transform="translate(68 148)">
+                <rect x="0" y="0" width="58" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+                <rect x="0" y="20" width="58" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+                <rect x="0" y="0" width="58" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+                <g transform="translate(50 0)">
+                  <path d="M-7 0h14l2.6 2.8h-19.2z" fill="#a6b7c9"/>
+                  <path d="M-5.6 0v-9.2a1.4 1.4 0 0 1 1.4-1.4h8.4a1.4 1.4 0 0 1 1.4 1.4V0z" fill="#212a35" stroke="#4c5d70" stroke-width=".6"/>
+                  <rect class="scr" x="-4" y="-8.8" width="8" height="6" rx=".6" fill="url(#gScreen)" opacity=".92"/>
+                </g>
+                <g transform="translate(8 -1)">
+                  <ellipse cx="0" cy="3.4" rx="3.4" ry="1.1" fill="#0b0d10" opacity=".35"/>
+                  <path d="M-2.8 0h5.6l-.7 3.2a1 1 0 0 1-1 .8h-2.2a1 1 0 0 1-1-.8z" fill="#f0e9df"/>
+                  <ellipse cx="0" cy="0" rx="2.8" ry=".9" fill="#8a5a3b"/>
+                </g>
+                <rect x="28" y="11" width="12" height="7" rx=".8" fill="#f2ece2" opacity=".8" transform="rotate(-6 34 14)"/>
+              </g>
+              <g fill="#4a5d74"><rect x="82" y="177" width="20" height="9" rx="3.4"/><rect x="86" y="186" width="12" height="3.2" rx="1.4" opacity=".7"/></g>
+              <!-- 2행 -->
+              <g transform="translate(6 198)">
+                <rect x="0" y="0" width="60" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+                <rect x="0" y="20" width="60" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+                <rect x="0" y="0" width="60" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+                <g transform="translate(52 0)">
+                  <path d="M-7 0h14l2.6 2.8h-19.2z" fill="#a6b7c9"/>
+                  <path d="M-5.6 0v-9.2a1.4 1.4 0 0 1 1.4-1.4h8.4a1.4 1.4 0 0 1 1.4 1.4V0z" fill="#212a35" stroke="#4c5d70" stroke-width=".6"/>
+                  <rect class="scr" x="-4" y="-8.8" width="8" height="6" rx=".6" fill="url(#gScreen)" opacity=".92"/>
+                </g>
+                <g transform="translate(8 -1)">
+                  <ellipse cx="0" cy="3.4" rx="3.4" ry="1.1" fill="#0b0d10" opacity=".35"/>
+                  <path d="M-2.8 0h5.6l-.7 3.2a1 1 0 0 1-1 .8h-2.2a1 1 0 0 1-1-.8z" fill="#f0e9df"/>
+                  <ellipse cx="0" cy="0" rx="2.8" ry=".9" fill="#8a5a3b"/>
+                </g>
+                <rect x="30" y="11" width="12" height="7" rx=".8" fill="#f2ece2" opacity=".8" transform="rotate(-6 36 14)"/>
+              </g>
+              <g fill="#4a5d74"><rect x="20" y="227" width="20" height="9" rx="3.4"/><rect x="24" y="236" width="12" height="3.2" rx="1.4" opacity=".7"/></g>
+              <g transform="translate(68 198)">
+                <rect x="0" y="0" width="58" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+                <rect x="0" y="20" width="58" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+                <rect x="0" y="0" width="58" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+                <g transform="translate(50 0)">
+                  <path d="M-7 0h14l2.6 2.8h-19.2z" fill="#a6b7c9"/>
+                  <path d="M-5.6 0v-9.2a1.4 1.4 0 0 1 1.4-1.4h8.4a1.4 1.4 0 0 1 1.4 1.4V0z" fill="#212a35" stroke="#4c5d70" stroke-width=".6"/>
+                  <rect class="scr" x="-4" y="-8.8" width="8" height="6" rx=".6" fill="url(#gScreen)" opacity=".92"/>
+                </g>
+                <g transform="translate(8 -1)">
+                  <ellipse cx="0" cy="3.4" rx="3.4" ry="1.1" fill="#0b0d10" opacity=".35"/>
+                  <path d="M-2.8 0h5.6l-.7 3.2a1 1 0 0 1-1 .8h-2.2a1 1 0 0 1-1-.8z" fill="#f0e9df"/>
+                  <ellipse cx="0" cy="0" rx="2.8" ry=".9" fill="#8a5a3b"/>
+                </g>
+                <rect x="28" y="11" width="12" height="7" rx=".8" fill="#f2ece2" opacity=".8" transform="rotate(-6 34 14)"/>
+              </g>
+              <g fill="#4a5d74"><rect x="82" y="227" width="20" height="9" rx="3.4"/><rect x="86" y="236" width="12" height="3.2" rx="1.4" opacity=".7"/></g>
+              <!-- 3행 -->
+              <g transform="translate(6 248)">
+                <rect x="0" y="0" width="60" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+                <rect x="0" y="20" width="60" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+                <rect x="0" y="0" width="60" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+                <g transform="translate(52 0)">
+                  <path d="M-7 0h14l2.6 2.8h-19.2z" fill="#a6b7c9"/>
+                  <path d="M-5.6 0v-9.2a1.4 1.4 0 0 1 1.4-1.4h8.4a1.4 1.4 0 0 1 1.4 1.4V0z" fill="#212a35" stroke="#4c5d70" stroke-width=".6"/>
+                  <rect class="scr" x="-4" y="-8.8" width="8" height="6" rx=".6" fill="url(#gScreen)" opacity=".92"/>
+                </g>
+                <g transform="translate(8 -1)">
+                  <ellipse cx="0" cy="3.4" rx="3.4" ry="1.1" fill="#0b0d10" opacity=".35"/>
+                  <path d="M-2.8 0h5.6l-.7 3.2a1 1 0 0 1-1 .8h-2.2a1 1 0 0 1-1-.8z" fill="#f0e9df"/>
+                  <ellipse cx="0" cy="0" rx="2.8" ry=".9" fill="#8a5a3b"/>
+                </g>
+                <rect x="30" y="11" width="12" height="7" rx=".8" fill="#f2ece2" opacity=".8" transform="rotate(-6 36 14)"/>
+              </g>
+              <g fill="#4a5d74"><rect x="20" y="277" width="20" height="9" rx="3.4"/><rect x="24" y="286" width="12" height="3.2" rx="1.4" opacity=".7"/></g>
+              <g transform="translate(68 248)">
+                <rect x="0" y="0" width="58" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+                <rect x="0" y="20" width="58" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+                <rect x="0" y="0" width="58" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+                <g transform="translate(50 0)">
+                  <path d="M-7 0h14l2.6 2.8h-19.2z" fill="#a6b7c9"/>
+                  <path d="M-5.6 0v-9.2a1.4 1.4 0 0 1 1.4-1.4h8.4a1.4 1.4 0 0 1 1.4 1.4V0z" fill="#212a35" stroke="#4c5d70" stroke-width=".6"/>
+                  <rect x="-4" y="-8.8" width="8" height="6" rx=".6" fill="#161d27"/><circle cx="2.9" cy="-7.4" r=".5" fill="#6b7a8d"/>
+                </g>
+                <g transform="translate(14 -1)">
+                  <path d="M-3 0h6l-.8 3.4h-4.4z" fill="#e7d9c4"/>
+                  <path d="M0 0c0-3 2-4.2 3-6-2 0-3 1.5-3 3.4M0 0c0-2.4-2-3.4-3-5 1.8-.2 3 1.2 3 3" stroke="#4f9b74" stroke-width="1" fill="none" stroke-linecap="round"/>
+                </g>
+                <g transform="translate(34 15) rotate(-6)">
+                  <rect x="-6" y="0" width="12" height="1.6" rx=".8" fill="#e8dcc8" opacity=".7"/>
+                  <rect x="-5" y="2.6" width="10" height="1.4" rx=".7" fill="#e8dcc8" opacity=".45"/>
+                </g>
+              </g>
+              <g fill="#4a5d74"><rect x="82" y="277" width="20" height="9" rx="3.4"/><rect x="86" y="286" width="12" height="3.2" rx="1.4" opacity=".7"/></g>
+            </g>
+
+            <!-- 회의 테이블 -->
+            <!-- 회의 테이블 -->
+            <g>
+              <ellipse cx="186" cy="206" rx="60" ry="7" fill="#0b0d10" opacity=".42"/>
+              <rect x="132" y="158" width="108" height="32" rx="7" fill="url(#gWood)"/>
+              <path d="M132 186h108v6a4 4 0 0 1-4 4h-100a4 4 0 0 1-4-4z" fill="#52351b" opacity=".9"/>
+              <rect x="132" y="158" width="108" height="32" rx="7" fill="none" stroke="#d6a971" stroke-width="1" opacity=".42"/>
+              <rect x="136" y="161" width="100" height="4" rx="2" fill="#fff" opacity=".08"/>
+              <g fill="#42556c">
+                <rect x="150" y="150" width="18" height="9" rx="3"/><rect x="204" y="150" width="18" height="9" rx="3"/>
+              </g>
+              <g transform="translate(170 159)">
+                <path d="M-8 13h22l4.4 3.4h-30.8z" fill="#a6b7c9"/>
+                <path d="M-8 13h22l4.4 3.4h-30.8z" fill="#fff" opacity=".18"/>
+                <path d="M-6.4 1h15.2a1.8 1.8 0 0 1 1.8 1.8V13h-18.8V2.8A1.8 1.8 0 0 1 -6.4 1z" fill="#212a35" stroke="#4c5d70" stroke-width=".7"/>
+                <rect class="scr" x="-3.2" y="3.6" width="10.4" height="7" rx=".8" fill="url(#gScreen)"/>
+                <rect x="-3.2" y="3.6" width="10.4" height="2.8" rx=".8" fill="#dff2ff" opacity=".55"/>
+              </g>
+              <g transform="translate(214 168) rotate(-7)">
+                <rect x="-10" y="-6.4" width="20" height="12.8" rx="1.2" fill="#f5f0e7" opacity=".96"/>
+                <path d="M-6.2 -2.6h7.6M-6.2 .4h10.4M-6.2 3.2h6.4" stroke="#9b9386" stroke-width=".9" stroke-linecap="round"/>
+                <rect x="-6.2" y="-4.8" width="5.4" height="1.3" fill="#e0705a" opacity=".85"/>
+              </g>
+              <g transform="translate(146 178)">
+                <ellipse cx="0" cy="4.6" rx="3.6" ry="1.2" fill="#0b0d10" opacity=".4"/>
+                <path d="M-3 0h6l-.7 3.8a1 1 0 0 1-1 .8h-2.6a1 1 0 0 1-1-.8z" fill="#f0e9df"/>
+                <ellipse cx="0" cy="0" rx="3" ry=".9" fill="#8a5a3b"/>
+              </g>
+              <g fill="#4a5d74">
+                <rect x="150" y="196" width="18" height="8" rx="3"/><rect x="204" y="196" width="18" height="8" rx="3"/>
+                <rect x="154" y="204" width="10" height="3" rx="1.4" opacity=".7"/><rect x="208" y="204" width="10" height="3" rx="1.4" opacity=".7"/>
+              </g>
+            </g>
+
+            <!-- 탕비실 휴게 러그 -->
+            <g>
+              <circle cx="300" cy="194" r="34" fill="#3a5560" opacity=".38"/>
+              <circle cx="300" cy="194" r="34" fill="none" stroke="#5d808c" stroke-width=".8" stroke-dasharray="4 3" opacity=".55"/>
+            </g>
+
+            <!-- 탕비실 티테이블 -->
+            <g>
+              <ellipse cx="300" cy="212" rx="22" ry="5" fill="#0b0d10" opacity=".4"/>
+              <circle cx="299" cy="196" r="22" fill="url(#gWood)"/>
+              <circle cx="299" cy="196" r="22" fill="none" stroke="#d6a971" stroke-width=".9" opacity=".4"/>
+              <circle cx="299" cy="195" r="17" fill="none" stroke="#fff" stroke-width=".7" opacity=".07"/>
+              <circle cx="291" cy="192" r="3.2" fill="#f0e9df"/><circle cx="291" cy="191" r="2.6" fill="#8a5a3b"/>
+              <circle cx="308" cy="200" r="2.8" fill="#cfe6ea"/><circle cx="308" cy="199.2" r="2.2" fill="#7aa7c9"/>
+              <circle cx="301" cy="203" r="4.8" fill="#e9dcc4"/>
+              <circle cx="299" cy="202.2" r="1.1" fill="#d98b5a"/><circle cx="303" cy="202" r="1.1" fill="#e7b26a"/>
+              <circle cx="301" cy="204.6" r="1.1" fill="#b9825a"/>
+              <g>
+                <circle cx="256" cy="202" r="8" fill="#5d6f85" stroke="#7a8ea7" stroke-width=".8"/>
+                <circle cx="256" cy="201" r="5.2" fill="#71869f"/>
+                <circle cx="342" cy="202" r="8" fill="#5d6f85" stroke="#7a8ea7" stroke-width=".8"/>
+                <circle cx="342" cy="201" r="5.2" fill="#71869f"/>
+              </g>
+            </g>
+
+            <!-- 프린터 캐비닛 -->
+            <g transform="translate(214 240)">
+              <rect x="-26" y="-4" width="52" height="26" rx="3" fill="#3c4653" stroke="#54616f" stroke-width=".8"/>
+              <path d="M-26 -4h52" stroke="#63707f" stroke-width="1.1"/>
+              <path d="M-22 4h44M-22 12h44" stroke="#2f3742" stroke-width="1"/>
+              <rect x="-18" y="-14" width="36" height="11" rx="2" fill="#d9e1e8"/>
+              <rect x="-14" y="-11.4" width="20" height="2.6" rx="1" fill="#aab6c3"/>
+              <circle cx="13" cy="-8" r="1.5" fill="#5fd08a"/>
+              <rect x="-9" y="-17.4" width="18" height="3.6" rx="1.2" fill="#eef2f6"/>
+            </g>
+
+            <!-- 출입구 매트 -->
+            <g>
+              <rect x="126" y="277" width="108" height="21" rx="4" fill="#3d3227" opacity=".92" stroke="#5e4d3b" stroke-width=".8" stroke-dasharray="4 3"/>
+              <path d="M134 282h92M134 287h58M134 292h76" stroke="#5e4d3b" stroke-width=".8" opacity=".7"/>
+            </g>
+
+            <!-- 바닥 화분 (오른쪽) -->
+            <g transform="translate(350 282)">
+              <path d="M-8 0h16l-2.6 14h-10.8z" fill="#31404f" stroke="#43566c" stroke-width=".9"/>
+              <path d="M0 -1c0-8 5-12 8-16-4-.8-8 2.6-8 8.6M1 -1c1.4-7 6.6-9 10-11-3-2-8 -.8-9.4 4" fill="#3f8a67"/>
+              <path d="M-1 -1c-1.4-6.4-5-9-7.6-11 3.4-1.4 6.6 1.4 7.2 6.2" fill="#4a9c78"/>
+            </g>
+
+            <!-- 야간 조명 -->
+            <g class="night-layer">
+              <ellipse cx="186" cy="170" rx="92" ry="54" fill="url(#gGlow)"/>
+              <ellipse cx="60" cy="152" rx="74" ry="46" fill="url(#gGlow)" opacity=".8"/>
+              <ellipse cx="300" cy="186" rx="66" ry="42" fill="url(#gGlow)" opacity=".7"/>
+              <path d="M182 0v16" stroke="#2b3646" stroke-width="1.4"/>
+              <path d="M174 16h16l-3 8h-10z" fill="#ffcf9c" opacity=".9"/>
+            </g>
+            <rect class="dim" x="0" y="0" width="360" height="300" fill="#050a14" opacity="0"/>
+          </svg>
+
+          <!-- 앞쪽 가구(인형보다 앞) — 인형의 발·다리를 자연스럽게 가립니다 -->
+          <svg class="fg" style="z-index:181" viewBox="0 0 360 300" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="6" y="148" width="60" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+            <rect x="6" y="168" width="60" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+            <rect x="6" y="148" width="60" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+            <rect x="68" y="148" width="58" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+            <rect x="68" y="168" width="58" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+            <rect x="68" y="148" width="58" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+          </svg>
+          <svg class="fg" style="z-index:199" viewBox="0 0 360 300" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="132" y="158" width="108" height="32" rx="7" fill="url(#gWood)"/>
+            <path d="M132 186h108v6a4 4 0 0 1-4 4h-100a4 4 0 0 1-4-4z" fill="#52351b" opacity=".9"/>
+            <rect x="132" y="158" width="108" height="32" rx="7" fill="none" stroke="#d6a971" stroke-width="1" opacity=".42"/>
+            <rect x="136" y="161" width="100" height="4" rx="2" fill="#fff" opacity=".08"/>
+          </svg>
+          <svg class="fg" style="z-index:220" viewBox="0 0 360 300" preserveAspectRatio="none" aria-hidden="true">
+            <circle cx="299" cy="196" r="22" fill="url(#gWood)"/>
+            <circle cx="299" cy="196" r="22" fill="none" stroke="#d6a971" stroke-width=".9" opacity=".4"/>
+            <circle cx="299" cy="195" r="17" fill="none" stroke="#fff" stroke-width=".7" opacity=".07"/>
+            <circle cx="291" cy="192" r="3.2" fill="#f0e9df"/><circle cx="291" cy="191" r="2.6" fill="#8a5a3b"/>
+            <circle cx="308" cy="200" r="2.8" fill="#cfe6ea"/><circle cx="308" cy="199.2" r="2.2" fill="#7aa7c9"/>
+            <circle cx="301" cy="203" r="4.8" fill="#e9dcc4"/>
+          </svg>
+          <svg class="fg" style="z-index:233" viewBox="0 0 360 300" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="6" y="198" width="60" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+            <rect x="6" y="218" width="60" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+            <rect x="6" y="198" width="60" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+            <rect x="68" y="198" width="58" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+            <rect x="68" y="218" width="58" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+            <rect x="68" y="198" width="58" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+          </svg>
+          <svg class="fg" style="z-index:283" viewBox="0 0 360 300" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="6" y="248" width="60" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+            <rect x="6" y="268" width="60" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+            <rect x="6" y="248" width="60" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+            <rect x="68" y="248" width="58" height="24" rx="2.4" fill="url(#gWoodDark)"/>
+            <rect x="68" y="268" width="58" height="10" rx="2" fill="#3a2411" opacity=".92"/>
+            <rect x="68" y="248" width="58" height="3.4" rx="1.6" fill="#d0a166" opacity=".4"/>
+          </svg>
+
+          <!-- 인형 좌석 (5석 · 오른쪽 아래 한 자리는 신규 채용 대기석) -->
+          <button class="seat" data-bot="tax" data-spot="d1" style="left:8.33%;top:55.33%">
+            <span class="doll"></span>
+          </button>
+          <button class="seat" data-bot="life" data-spot="d2" style="left:25.56%;top:55.33%">
+            <span class="doll"></span>
+          </button>
+          <button class="seat" data-bot="create" data-spot="d3" style="left:8.33%;top:72%">
+            <span class="doll"></span>
+          </button>
+          <button class="seat" data-bot="nico" data-spot="d4" style="left:25.56%;top:72%">
+            <span class="doll"></span>
+          </button>
+          <button class="seat" data-bot="yu" data-spot="d5" style="left:8.33%;top:88.67%">
+            <span class="doll"></span>
+          </button>
+
+          <div class="label-layer" id="labelLayer" aria-hidden="true">
+            <span class="olabel vacant" id="vacantTag" style="left:25.56%;top:81.67%">채용 대기석</span>
+          </div>
+
+          <div class="bubble" id="bubble" role="status" aria-live="polite">
+            <span class="bubble-who"></span><span class="bubble-text"></span>
+          </div>
+
+          <div class="scene-note" id="sceneNote" hidden></div>
+        </div>
+
+        <div class="standby-row" id="standbyRow" hidden></div>
+      </div>
+
+      <div class="chat-card">
+        <div class="chat-head">
+          <strong>회의실 대화</strong>
+          <span class="mode-badge" id="modeBadge">시뮬레이션</span>
+          <span class="spacer"></span>
+          <button class="icon-btn" id="resetChat" aria-label="대화 새로 시작" title="대화 새로 시작">
+            <svg><use href="#i-refresh"/></svg>
+          </button>
+        </div>
+        <div class="quick-row" id="quickRow">
+          <button class="chip" data-tone="all" data-target="all">@전체 회의</button>
+          <button class="chip" data-tone="tax" data-target="tax">@김민재</button>
+          <button class="chip" data-tone="life" data-target="life">@이하윤</button>
+          <button class="chip" data-tone="create" data-target="create">@박서준</button>
+          <button class="chip" data-tone="yu" data-target="yu">@최유진</button>
+          <button class="chip" data-tone="all" data-target="brief">브리핑</button>
+        </div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <form class="composer" id="composer" autocomplete="off">
+          <label class="field">
+            <input id="input" type="text" placeholder="안건이나 지시를 입력하세요" autocomplete="off" enterkeyhint="send" aria-label="회의실에 지시 입력" />
+          </label>
+          <button class="send-btn" type="submit" aria-label="보내기">
+            <svg><use href="#i-send"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ 안건·할일 ============ -->
+    <section class="tab-panel" id="tab-agenda" role="tabpanel" aria-label="안건·할일">
+      <div class="scroll-panel">
+        <div class="section-head">
+          <div>
+            <h2>안건·할일</h2>
+            <p>오늘 챙길 일을 회의실과 함께 관리합니다</p>
+          </div>
+          <span class="count-pill" id="agendaCount">0 / 0</span>
+        </div>
+
+        <div class="card progress-card">
+          <div class="progress-top">
+            <b>이번 달 처리 현황</b>
+            <span id="progressText">0%</span>
+          </div>
+          <div class="bar"><i id="progressBar" style="width:0%"></i></div>
+        </div>
+
+        <div class="filters" id="filters">
+          <button class="chip on" data-filter="all">전체</button>
+          <button class="chip" data-filter="todo">진행 중</button>
+          <button class="chip" data-filter="done">완료</button>
+        </div>
+
+        <div class="agenda-list" id="agendaList"></div>
+
+        <form class="add-agenda" id="addAgendaForm" autocomplete="off">
+          <input class="field-box" id="agendaTitle" type="text" placeholder="새 안건을 입력하세요" maxlength="80" aria-label="안건 제목" />
+          <button class="btn primary" type="submit">추가</button>
+          <div class="row2">
+            <select class="field-box" id="agendaTag" aria-label="담당">
+              <option value="all">담당: 니코 실장</option>
+              <option value="tax">담당: 김민재 과장</option>
+              <option value="life">담당: 이하윤 대리</option>
+              <option value="cre">담당: 박서준 사원</option>
+              <option value="yu">담당: 최유진 사원</option>
+            </select>
+            <input class="field-box" id="agendaDue" type="date" aria-label="마감일" />
+            <button class="btn ghost" type="button" id="agendaClear" title="입력 지우기">지우기</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ 팀원 ============ -->
+    <section class="tab-panel" id="tab-bots" role="tabpanel" aria-label="팀원">
+      <div class="scroll-panel">
+        <div class="section-head">
+          <div>
+            <h2>팀원</h2>
+            <p>근무 스케줄과 담당 업무를 확인합니다</p>
+          </div>
+          <span class="count-pill" id="botCount">5명</span>
+        </div>
+        <div id="botList"></div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px">
+            <svg style="width:16px;height:16px;color:var(--orange)"><use href="#i-plus"/></svg>
+            <b style="font-size:13.5px">새 팀원 합류</b>
+          </div>
+          <form class="add-bot" id="addBotForm" autocomplete="off">
+            <div class="row2">
+              <input class="field-box" id="botName" type="text" placeholder="이름 (예: 최유진)" maxlength="12" aria-label="팀원 이름" />
+              <select class="field-box" id="botRank" aria-label="직급">
+                <option value="팀장">직급: 팀장</option>
+                <option value="과장">직급: 과장</option>
+                <option value="대리" selected>직급: 대리</option>
+                <option value="사원">직급: 사원</option>
+                <option value="인턴">직급: 인턴</option>
+              </select>
+            </div>
+            <div class="row2">
+              <select class="field-box" id="botGender" aria-label="성별">
+                <option value="f">여성</option>
+                <option value="m">남성</option>
+              </select>
+              <input class="field-box" id="botRole" type="text" placeholder="팀 (예: 문서지원팀)" maxlength="20" aria-label="소속 팀" />
+            </div>
+            <input class="field-box" id="botDuty" type="text" placeholder="담당 키워드 (쉼표로 구분)" maxlength="60" aria-label="담당 키워드" />
+            <button class="btn primary block" type="submit">팀에 합류시키기</button>
+          </form>
+          <p class="hint">새로 합류한 팀원은 업무 데스크의 <b>여분 책상</b>에 앉아 함께 일하고, 자리가 차면 오피스 아래 <b>대기석</b>에 섭니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 설정 ============ -->
+    <section class="tab-panel" id="tab-settings" role="tabpanel" aria-label="설정">
+      <div class="scroll-panel">
+        <div class="section-head">
+          <div>
+            <h2>설정</h2>
+            <p>설치, AI 연결, 데이터 관리</p>
+          </div>
+        </div>
+
+        <div class="install-banner">
+          <div class="ib-icon"><svg><use href="#i-download"/></svg></div>
+          <div class="ib-text"><b>홈 화면에 추가</b>앱처럼 전체 화면으로 열립니다.</div>
+        </div>
+
+        <div class="card">
+          <div class="setting-row" style="padding-top:0">
+            <div>
+              <div class="s-label">모바일 홈 화면에 추가하는 법</div>
+              <div class="s-desc">HTTPS 주소로 배포하면 오프라인에서도 실행되는 설치형 앱(PWA)이 됩니다.</div>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="step"><span>안드로이드 <b>Chrome</b>에서 이 페이지를 엽니다.</span></div>
+            <div class="step"><span>오른쪽 위 <b>⋮ 메뉴</b> → <b>홈 화면에 추가</b>(또는 앱 설치)를 누릅니다.</span></div>
+            <div class="step"><span>이름을 확인하고 <b>추가</b>를 누르면 홈 화면에 아이콘이 생깁니다.</span></div>
+            <div class="step"><span>아이폰은 <b>Safari</b>의 <b>공유</b> → <b>홈 화면에 추가</b>를 사용합니다.</span></div>
+          </div>
+          <p class="hint">※ 설치 메뉴는 <b>https://</b> 주소에서만 나타납니다. 파일을 직접 연 경우에는 페이지 자체는 그대로 동작합니다.</p>
+        </div>
+
+        <div class="card">
+          <div class="setting-row" style="padding-top:0">
+            <div>
+              <div class="s-label">근무 스케줄</div>
+              <div class="s-desc">출근 09:00 · 점심 12:00~13:00(탕비실) · 퇴근 18:00 (기기 시각 기준 자동 반영). 위쪽 <b>시간대 체험</b> 스위치로 어느 때든 그 장면을 볼 수 있습니다.</div>
+            </div>
+            <span class="tag all">자동</span>
+          </div>
+          <div class="sched-list">
+            <span><i style="background:#5fd08a"></i>08:50 출근 인사</span>
+            <span><i style="background:#7aa7ff"></i>09:00~12:00 오전 업무</span>
+            <span><i style="background:#ffc46b"></i>12:00~13:00 점심·탕비실</span>
+            <span><i style="background:#7aa7ff"></i>13:00~18:00 오후 업무</span>
+            <span><i style="background:#9d8bd8"></i>18:00 퇴근 · 야간 당직</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="setting-row" style="padding-top:0">
+            <div>
+              <div class="s-label">AI 연결 (선택)</div>
+              <div class="s-desc">내 브라우저에만 키를 저장하고 실제 AI 응답으로 전환합니다. 입력하지 않으면 내장 시뮬레이션 모드로 동작합니다.</div>
+            </div>
+          </div>
+          <div style="display:grid;gap:7px;margin-top:8px">
+            <select class="field-box" id="aiProvider" aria-label="AI 제공자">
+              <option value="off">사용 안 함 (시뮬레이션)</option>
+              <option value="openai">OpenAI (api.openai.com)</option>
+              <option value="gemini">Google Gemini</option>
+            </select>
+            <input class="field-box" id="aiKey" type="password" placeholder="API 키 (이 브라우저에만 저장)" autocomplete="off" spellcheck="false" aria-label="API 키" />
+            <input class="field-box" id="aiModel" type="text" placeholder="모델명 (예: gpt-4o-mini / gemini-2.0-flash)" autocomplete="off" spellcheck="false" aria-label="모델명" />
+            <div style="display:flex;gap:7px">
+              <button class="btn primary" type="button" id="aiSave" style="flex:1">저장</button>
+              <button class="btn" type="button" id="aiClear" style="flex:1">연결 해제</button>
+            </div>
+          </div>
+          <div class="ai-status" id="aiStatus">현재: 시뮬레이션 모드</div>
+          <div class="key-note">키는 이 기기의 브라우저 저장소(localStorage)에만 남고, 대화를 보낼 때 선택한 제공자 서버로 직접 전송됩니다. 요금은 제공자 계정에 부과될 수 있습니다.</div>
+        </div>
+
+        <div class="card">
+          <div class="setting-row" style="padding-top:0">
+            <div>
+              <div class="s-label">데이터</div>
+              <div class="s-desc" id="dataSummary">안건 0건 · 팀원 5명</div>
+            </div>
+          </div>
+          <div style="display:grid;gap:7px;margin-top:10px">
+            <button class="btn block" type="button" id="exportData">데이터 내보내기 (JSON 복사)</button>
+            <button class="btn danger block" type="button" id="resetData">모든 데이터 초기화</button>
+          </div>
+          <p class="hint">초기화하면 안건·대화·팀원·AI 설정이 모두 지워지고 처음 화면으로 돌아갑니다.</p>
+        </div>
+
+        <div class="card">
+          <div class="setting-row" style="padding-top:0;border:0">
+            <div>
+              <div class="s-label">오피스 정보</div>
+              <div class="s-desc">버전 1.2 · 개인용</div>
+            </div>
+            <span class="tag all">개인용</span>
+          </div>
+        </div>
+
+        <p class="about">이 오피스는 개인 업무를 돕기 위해 만든 웹앱입니다.<br />모든 데이터는 이 기기 안에만 저장됩니다.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ 하단 내비게이션 ============ -->
+  <nav class="tabbar" role="tablist" aria-label="주요 화면">
+    <button class="tab on" data-tab="meeting" role="tab" aria-selected="true">
+      <svg><use href="#i-room"/></svg><span>오피스</span>
+    </button>
+    <button class="tab" data-tab="agenda" role="tab" aria-selected="false">
+      <svg><use href="#i-agenda"/></svg><span>안건·할일</span><span class="badge" id="agendaBadge">0</span>
+    </button>
+    <button class="tab" data-tab="bots" role="tab" aria-selected="false">
+      <svg><use href="#i-team"/></svg><span>팀원</span>
+    </button>
+    <button class="tab" data-tab="settings" role="tab" aria-selected="false">
+      <svg><use href="#i-gear"/></svg><span>설정</span>
+    </button>
+  </nav>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+<!--sw-start-->
+<script>
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* 오프라인 캐시는 조용히 넘어감 */ });
+    });
+  }
+</script>
+<!--sw-end-->
+</body>
+</html>
