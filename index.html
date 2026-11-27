@@ -15,8 +15,42 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <link rel="stylesheet" href="app.css" />
+<link rel="stylesheet" href="lock.css" />
+<script src="lock.js"></script>
 </head>
 <body>
+
+<!-- ============ 잠금 화면 (4자리 PIN) ============ -->
+<div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div class="lock-inner" id="lockInner">
+    <div class="lock-emblem" aria-hidden="true">🔒</div>
+    <h1 class="lock-title" id="lockTitle"><span class="lock-glyph" aria-hidden="true">🔒</span> AI 오피스</h1>
+    <p class="lock-sub" id="lockSub">비밀번호 4자리를 입력하세요</p>
+    <div class="lock-dots" id="lockDots" role="status" aria-live="polite" aria-label="입력한 숫자 0자리">
+      <span class="lock-dot"></span><span class="lock-dot"></span><span class="lock-dot"></span><span class="lock-dot"></span>
+    </div>
+    <div class="lock-pad" id="lockPad">
+      <button class="lock-key" type="button" data-key="1" aria-label="1">1</button>
+      <button class="lock-key" type="button" data-key="2" aria-label="2">2</button>
+      <button class="lock-key" type="button" data-key="3" aria-label="3">3</button>
+      <button class="lock-key" type="button" data-key="4" aria-label="4">4</button>
+      <button class="lock-key" type="button" data-key="5" aria-label="5">5</button>
+      <button class="lock-key" type="button" data-key="6" aria-label="6">6</button>
+      <button class="lock-key" type="button" data-key="7" aria-label="7">7</button>
+      <button class="lock-key" type="button" data-key="8" aria-label="8">8</button>
+      <button class="lock-key" type="button" data-key="9" aria-label="9">9</button>
+      <span class="lock-key is-blank" aria-hidden="true"></span>
+      <button class="lock-key" type="button" data-key="0" aria-label="0">0</button>
+      <button class="lock-key is-del" type="button" data-key="del" aria-label="지우기">⌫</button>
+    </div>
+    <label class="lock-remember">
+      <input type="checkbox" id="lockRemember" />
+      <span class="lock-check" aria-hidden="true"></span>
+      <span>이 기기 기억하기</span>
+    </label>
+    <p class="lock-foot">PIN은 이 기기에서만 확인되고 어디에도 전송되지 않습니다.</p>
+  </div>
+</div>
 
 <!-- ============ 아이콘 심볼 ============ -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -800,6 +834,19 @@
           </div>
           <div class="ai-status" id="aiStatus">현재: 시뮬레이션 모드</div>
           <div class="key-note">키는 이 기기의 브라우저 저장소(localStorage)에만 남고, 대화를 보낼 때 선택한 제공자 서버로 직접 전송됩니다. 요금은 제공자 계정에 부과될 수 있습니다.</div>
+        </div>
+
+        <div class="card">
+          <div class="setting-row" style="padding-top:0">
+            <div>
+              <div class="s-label">화면 잠금</div>
+              <div class="s-desc">4자리 PIN으로 오피스를 잠급니다. 잠금 화면에서 <b>이 기기 기억하기</b>를 체크하면 이 브라우저에서는 다시 열 때 PIN을 묻지 않습니다.</div>
+            </div>
+            <span class="tag all">잠금</span>
+          </div>
+          <div style="display:grid;gap:7px;margin-top:10px">
+            <button class="btn block" type="button" id="lockNow">🔒 지금 잠그기</button>
+          </div>
         </div>
 
         <div class="card">

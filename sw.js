@@ -1,10 +1,12 @@
 /* 나의 AI 오피스 — 오프라인 캐시 (서비스 워커) */
-const CACHE = 'ai-office-v6';
+const CACHE = 'ai-office-v7';
 const ASSETS = [
   './',
   './index.html',
   './app.css',
   './app.js',
+  './lock.css',
+  './lock.js',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
