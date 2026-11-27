@@ -1,5 +1,5 @@
 /* 나의 AI 오피스 — 오프라인 캐시 (서비스 워커) */
-const CACHE = 'ai-office-v5';
+const CACHE = 'ai-office-v6';
 const ASSETS = [
   './',
   './index.html',
