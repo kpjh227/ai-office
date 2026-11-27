@@ -247,7 +247,7 @@
       entry = '';
       paintDots();
       clearError();
-    }, 760);
+    }, 1400);
   }
 
   function finishUnlock() {
