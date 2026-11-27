@@ -1567,7 +1567,12 @@
     }
 
     function dutyCount(tag) {
-      return state.agendas.filter(function (a) { return !a.done && a.tag === tag; }).length;
+      var n = state.agendas.filter(function (a) { return !a.done && a.tag === tag; }).length;
+      var d = liveReady();
+      if (d && d.agendas) {
+        n += d.agendas.filter(function (a) { return a.tag === tag && a.status !== 'done'; }).length;
+      }
+      return n;
     }
 
     var html = CORE_STAFF.map(function (b) {
