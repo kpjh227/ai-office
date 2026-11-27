@@ -1067,6 +1067,19 @@
     idle: ['잠깐 쉬는 중이에요.', '정리하고 있는 중입니다.', '부르시면 바로 갈게요!']
   };
 
+  /* 실제 작업 문구를 쓸 수 있는 순간인지 판단해 {text, live} 로 돌려줍니다. */
+  function staffLineInfo(id) {
+    var sc = state.scene;
+    var phase = sc ? sc.phase : 'am';
+    var seat = seatEl(id);
+    var pose = seat ? (seat.getAttribute('data-pose') || 'typing') : 'typing';
+    if (phase !== 'off' && (pose === 'typing' || !POSE_LINE[pose])) {
+      var liveText = liveStaff(id);
+      if (liveText) return { text: liveText, live: true };
+    }
+    return { text: staffLine(id), live: false };
+  }
+
   function staffLine(id) {
     var s = agendaStats();
     var sc = state.scene;
@@ -1133,9 +1146,9 @@
     bubbleId = id;
 
     var bot = staffById(id);
-    var liveText = liveStaff(id);
-    $('.bubble-who', b).textContent = staffLabel(bot) + ' · ' + bot.team + (liveText ? ' · 실시간' : '');
-    $('.bubble-text', b).textContent = staffLine(id);
+    var info = staffLineInfo(id);
+    $('.bubble-who', b).textContent = staffLabel(bot) + ' · ' + bot.team + (info.live ? ' · 실시간' : '');
+    $('.bubble-text', b).textContent = info.text;
 
     var seatBox = seat.getBoundingClientRect();
     var st = stage.getBoundingClientRect();
