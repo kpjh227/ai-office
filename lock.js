@@ -502,7 +502,7 @@
     liveSet('loading', '');
     try {
       var env = await liveFetchEnvelope();
-      var key = await deriveLiveKey(pin, env.salt, env.iter);
+      var key = await deriveLiveKey(pin, env.salt, (env.kdf && env.kdf.iter) || env.iter);
       var data = await openEnvelope(env, key);
       Live.key = key;
       try { sessionStorage.setItem(LIVE_KEY_STORE, bytesToB64(await window.crypto.subtle.exportKey('raw', key))); } catch (e) { /* 저장이 막혀도 이번 화면은 동작 */ }
