@@ -411,9 +411,9 @@
 
     /* 말풍선 */
     if (a.say && a.sayUntil > Date.now()) {
-      var maxW = Math.min(scene.W * 0.46, 210);
+      var maxW = Math.min(scene.W * 0.42, 186);
       ctx.save();
-      var bfont = clamp(Math.round(h * 0.062), 8, 11);
+      var bfont = clamp(Math.round(h * 0.056), 7.5, 10);
       ctx.font = '600 ' + bfont + 'px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
       var words = String(a.say).split(' ');
       var lines = [], line = '';
@@ -423,14 +423,14 @@
         else line = test;
       });
       if (line) lines.push(line);
-      lines = lines.slice(0, 3);
+      lines = lines.slice(0, 2);
       var lh = bfont * 1.35;
       var boxW = 0;
       lines.forEach(function (l) { boxW = Math.max(boxW, ctx.measureText(l).width); });
       boxW = Math.min(maxW, boxW + 16);
       var boxH = lines.length * lh + 10;
       var bxx = clamp(px - boxW / 2, 4, scene.W - boxW - 4);
-      var byy = by - boxH - 7;
+      var byy = Math.max(4, by - boxH - 7);
       ctx.fillStyle = 'rgba(255,253,248,.97)';
       ctx.strokeStyle = 'rgba(200,180,155,.7)';
       ctx.lineWidth = 1;
@@ -791,7 +791,9 @@
 
   function say(id, text) {
     var a = actorOf(id);
-    a.say = text;
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (t.length > 44) t = t.slice(0, 43) + '…';
+    a.say = t;
     a.sayUntil = Date.now() + 6000;
   }
 
