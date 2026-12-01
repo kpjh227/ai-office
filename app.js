@@ -820,7 +820,7 @@
         return '오늘은 팀별로 이렇게 나눠 두었어요. ' + (ag ? '가장 급한 건 「' + ag.title + '」입니다. ' : '') +
           (liveLine ? '니코는 지금 ' + liveLine + ' 중이에요.' : '키를 넣어 주시면 실제 AI로 바로 이어서 도와드릴게요.');
       }
-      if (liveLine) return '지금 제가 챙기는 일은 이래요. ' + liveLine + ' 다음 지시만 주시면 팀에 나눠서 진행하겠습니다.';
+      if (liveLine) return '지금 제가 챙기는 일은 이래요. ' + liveLine + '. 다음 지시만 주시면 팀에 나눠서 진행하겠습니다.';
       return '사장님, 지금은 데모 모드라 정해진 답만 드릴 수 있어요. ⚙️ 설정에서 Gemini·OpenAI 같은 키를 넣으면 실제 AI로 대화합니다.';
     }
     if (agentId === 'tax') {
@@ -1133,7 +1133,10 @@
     callModel(s, history, text, opts || {}).then(function (reply) {
       finish(reply, true);
     }).catch(function (err) {
-      var reason = String((err && err.message) || err || '알 수 없는 오류');
+      var reason = String((err && err.message) || err || '알 수 없는 오류')
+        .replace(/sk-[A-Za-z0-9_\-]{8,}/g, 'sk-***')
+        .replace(/AIza[0-9A-Za-z_\-]{8,}/g, 'AIza***')
+        .replace(/nvapi-[A-Za-z0-9_\-]{8,}/g, 'nvapi-***');
       setTimeout(function () {
         finish('지금 AI 연결이 잠깐 막혀 데모로 답할게요. (' + reason.slice(0, 90) + ')\n' + demoAnswer(agentId, text), false);
         toast('⚠️ ' + s.name + ' AI 호출 실패 · 데모로 답했어요');
