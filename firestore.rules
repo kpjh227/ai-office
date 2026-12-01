@@ -1,0 +1,35 @@
+rules_version = '2';
+
+// ============================================================
+// 나의 AI 오피스 — Firestore 보안 규칙
+// users/{uid}/** 는 로그인한 본인(uid 일치)만 읽고 쓸 수 있습니다.
+// 그 밖의 경로는 모두 막혀 있습니다.
+// 사용법: firebase deploy --only firestore:rules
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /settings/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+      match /messages/{messageId} {
+        allow read, write: if isOwner(uid);
+      }
+      match /shelf/{itemId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    // 그 외 모든 경로는 차단
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

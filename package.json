@@ -1,0 +1,12 @@
+{
+  "name": "ai-office-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "나의 AI 오피스 — 텔레그램·NVIDIA 브리지 (Vercel 서버리스)",
+  "engines": {
+    "node": "20.x"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.6.0"
+  }
+}

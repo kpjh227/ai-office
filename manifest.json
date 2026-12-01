@@ -1,32 +1,17 @@
 {
-  "name": "나의 AI 오피스",
-  "short_name": "AI 오피스",
-  "description": "AI 비서실 — 남녀 직원 4명과 함께 회의실·탕비실·업무 데스크에서 오늘의 안건을 정리하는 개인 오피스.",
+  "name": "나의 AI 오피스 · 3D 미니어처 비서실",
+  "short_name": "나의 AI 오피스",
+  "description": "3D 미니어처 오피스에서 AI 비서 5명과 함께 일하는 개인 비서실. 구역 핀, 요약 카드, 실제 AI 대화, 자료실, 동기화.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
-  "id": "/ai-office/",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
-  "orientation": "portrait",
-  "background_color": "#0b0e13",
-  "theme_color": "#0b0e13",
-  "categories": [
-    "productivity",
-    "business",
-    "utilities"
-  ],
+  "orientation": "portrait-primary",
+  "background_color": "#fbf5ec",
+  "theme_color": "#fbf5ec",
+  "categories": ["productivity", "business"],
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
     {
       "src": "icon-192.png",
       "sizes": "192x192",
@@ -44,18 +29,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "오피스",
-      "short_name": "오피스",
-      "url": "./index.html#meeting"
-    },
-    {
-      "name": "안건·할일",
-      "short_name": "안건",
-      "url": "./index.html#agenda"
     }
   ]
 }
