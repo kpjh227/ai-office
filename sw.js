@@ -4,15 +4,15 @@
    - live-status.json 은 절대 캐시하지 않습니다(실시간 복호화)
    - CACHE 버전을 올리면 새 배포가 바로 반영됩니다.
    ============================================================ */
-var CACHE = 'ai-office-3d-v21';
+var CACHE = 'ai-office-3d-v22';
 var CORE = [
   './',
   './index.html',
-  './app.css?v=21',
-  './app.js?v=21',
-  './lock.css?v=21',
-  './lock.js?v=21',
-  './firebase-config.js?v=21',
+  './app.css?v=22',
+  './app.js?v=22',
+  './lock.css?v=22',
+  './lock.js?v=22',
+  './firebase-config.js?v=22',
   './manifest.json',
   './icon.svg',
   './icon-192.png',

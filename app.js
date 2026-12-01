@@ -82,8 +82,12 @@
     { x: 12, y: 47 }, { x: 21, y: 48 }
   ];
   var COMMAND_SEATS = [
-    { x: 49, y: 20 }, { x: 57, y: 26 }, { x: 44, y: 35 },
-    { x: 58, y: 34 }, { x: 51, y: 38 }
+    { x: 46, y: 30 }, { x: 58, y: 30 }, { x: 44, y: 35 },
+    { x: 59, y: 35 }, { x: 51, y: 37 }
+  ];
+  var SHELF_SEATS = [
+    { x: 78, y: 45 }, { x: 85, y: 46 }, { x: 88, y: 41 },
+    { x: 73, y: 44 }, { x: 82, y: 48 }
   ];
 
   var MAX_CHAT = 140;
@@ -239,46 +243,212 @@
     if (!scene.actors[id]) {
       scene.actors[id] = {
         id: id,
-        x: 47, y: 70, path: [], speed: 16,
+        x: 47, y: 70, path: [], speed: 12,
         facing: 1, bob: Math.random() * 6,
-        say: '', sayUntil: 0, home: 'lounge', seatIndex: 0
+        say: '', sayUntil: 0, home: 'lounge',
+        zone: 'lounge', act: 'lounge', seatIdx: 0,
+        moving: false, hop: 0, lastLine: ''
       };
     }
     return scene.actors[id];
   }
 
-  function seatFor(id, zone) {
-    var i = 0;
-    for (var k = 0; k < STAFF.length; k++) if (STAFF[k].id === id) i = k;
-    if (zone === 'desk') return DESK_SEATS[i % DESK_SEATS.length];
-    if (zone === 'lounge') return LOUNGE_SEATS[i % LOUNGE_SEATS.length];
-    if (zone === 'meeting') return MEET_SEATS[i % MEET_SEATS.length];
-    if (zone === 'command') return COMMAND_SEATS[i % COMMAND_SEATS.length];
-    return HUB;
+  /* ---------------- 자율 이동 (autopilot) ----------------
+     데모 모드에서도 다섯 명이 4~7초 간격으로 각자 다른 구역을 돌며 일하고 쉽니다.
+     회의 소집·카페 휴식처럼 사용자가 직접 부른 동작이 있으면 그동안 자동 이동을 멈춥니다. */
+  var AUTO = {
+    enabled: true,
+    holdUntil: 0,
+    nextDue: {},
+    idleMin: 4200,
+    idleMax: 7000
+  };
+
+  var ACTS = {
+    desk: { lines: ['보고서 정리 중', '일정 확인 중', '메일 답장 쓰는 중', '자료 정리 중', '다음 할 일 정리 중'] },
+    lounge: { lines: ['잠깐 커피 한 잔 ☕', '잠깐 숨 돌리는 중', '물 한 모금 하고 올게요', '창밖 잠깐 보는 중'] },
+    shelf: { lines: ['자료 찾아보는 중 📚', '회의 메모 다시 보는 중', '참고 자료 꺼내는 중'] },
+    command: { lines: ['전체 현황 점검 중', '지휘실에서 보고 정리 중', '오늘 일정 훑는 중'] },
+    meet: { lines: ['아이디어 얘기 중 💬', '짧게 의논 중', '안건 하나 맞추는 중'] }
+  };
+
+  function seatListFor(zone) {
+    if (zone === 'desk') return DESK_SEATS;
+    if (zone === 'lounge') return LOUNGE_SEATS;
+    if (zone === 'meeting') return MEET_SEATS;
+    if (zone === 'command') return COMMAND_SEATS;
+    if (zone === 'shelf') return SHELF_SEATS;
+    return [HUB];
+  }
+
+  function pickSeat(id, zone, wanted) {
+    var seats = seatListFor(zone);
+    if (typeof wanted === 'number' && wanted >= 0 && wanted < seats.length) {
+      return { idx: wanted, x: seats[wanted].x, y: seats[wanted].y };
+    }
+    var used = {};
+    STAFF.forEach(function (s) {
+      if (s.id === id) return;
+      var o = actorOf(s.id);
+      if ((o.zone || o.home) === zone && typeof o.seatIdx === 'number') used[o.seatIdx] = 1;
+    });
+    var free = [];
+    for (var i = 0; i < seats.length; i++) if (!used[i]) free.push(i);
+    if (!free.length) { for (var j = 0; j < seats.length; j++) free.push(j); }
+    var idx = free[Math.floor(Math.random() * free.length)];
+    return { idx: idx, x: seats[idx].x, y: seats[idx].y };
+  }
+
+  function distTo(a, p) {
+    var dx = a.x - p.x, dy = a.y - p.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  function zoneGate(zone) { return ZONES[zone] ? ZONES[zone].gate : HUB; }
+  function actorZone(id) { var a = actorOf(id); return a.zone || a.home || 'lounge'; }
+  function zoneDwellers(zone) {
+    return STAFF.filter(function (s) { return actorZone(s.id) === zone; });
+  }
+  function meetingCount() { return zoneDwellers('meeting').length; }
+  function freeSeatCount(zone) {
+    var seats = seatListFor(zone), used = {};
+    zoneDwellers(zone).forEach(function (s) {
+      var o = actorOf(s.id);
+      if (typeof o.seatIdx === 'number') used[o.seatIdx] = 1;
+    });
+    return Math.max(0, seats.length - Object.keys(used).length);
   }
 
   function homeZoneFor(id) { return hasKey(id) ? 'desk' : 'lounge'; }
+  function actOf(id) { var a = actorOf(id); return a.act || actorZone(id); }
+  function actSummary(id) {
+    var set = ACTS[actOf(id)] || ACTS.desk;
+    return set.lines[0];
+  }
+  function activityLine(id) {
+    var a = actorOf(id);
+    var set = ACTS[actOf(id)] || ACTS.desk;
+    var pool = set.lines.filter(function (l) { return l !== a.lastLine; });
+    if (!pool.length) pool = set.lines;
+    var line = pool[Math.floor(Math.random() * pool.length)];
+    a.lastLine = line;
+    return line;
+  }
+  function bubbleRoom() {
+    var now = Date.now(), n = 0;
+    STAFF.forEach(function (s) {
+      var a = actorOf(s.id);
+      if (a.say && a.sayUntil > now) n++;
+    });
+    return n < 2;
+  }
+
+  function scheduleNext(id, lo, hi) {
+    AUTO.nextDue[id] = Date.now() + lo + Math.random() * (hi - lo);
+  }
+
+  /* 현재 구역 문 → 중앙 복도 → 목적지 구역 문 → 목적지 자리 순서로 걷습니다. */
+  function moveTo(id, zone, opts) {
+    opts = opts || {};
+    var a = actorOf(id);
+    var from = a.zone || zone;
+    var seat = pickSeat(id, zone, opts.seat);
+    var path = [];
+    if (from !== zone) {
+      var g1 = zoneGate(from), g2 = zoneGate(zone);
+      if (distTo(a, g1) > 3) path.push({ x: g1.x, y: g1.y });
+      if (distTo(a, HUB) > 3) path.push({ x: HUB.x, y: HUB.y });
+      if (distTo(HUB, g2) > 2.5) path.push({ x: g2.x, y: g2.y });
+    }
+    a.zone = zone;
+    a.seatIdx = seat.idx;
+    a.act = opts.act || (zone === 'meeting' ? 'meet' : zone);
+    a.path = path.concat([{ x: seat.x, y: seat.y }]);
+    a.moving = true;
+    AUTO.nextDue[id] = Date.now() + 24000; /* 걷는 동안 다음 이동 예약은 미룸 */
+    if (!path.length && distTo(a, seat) < 0.8) {
+      a.path = [];
+      a.moving = false;
+      onArrive(id);
+    }
+  }
+
+  function onArrive(id) {
+    var a = actorOf(id);
+    a.hop = 1;
+    var hasBubble = a.say && a.sayUntil > Date.now();
+    if (!hasBubble && bubbleRoom()) say(id, activityLine(id));
+    scheduleNext(id, AUTO.idleMin, AUTO.idleMax);
+    if (!ui.zone || ui.zone === 'desk' || ui.zone === 'lounge') renderZone();
+  }
+
+  function wander(id) {
+    var cur = actorZone(id);
+    var weights = hasKey(id)
+      ? [['desk', 0.6], ['shelf', 0.14], ['command', 0.14], ['meeting', 0.08], ['lounge', 0.04]]
+      : [['desk', 0.34], ['lounge', 0.2], ['shelf', 0.16], ['command', 0.12], ['meeting', 0.18]];
+    var options = [], total = 0;
+    weights.forEach(function (w) {
+      var zone = w[0], wt = w[1];
+      /* 같은 자리에 계속 머물지 않게 하되, 실제 비서의 업무 데스크는 우선 유지 */
+      if (zone === cur) wt *= (hasKey(id) && zone === 'desk') ? 2 : 0.25;
+      if (zone === 'meeting' && cur !== 'meeting' && meetingCount() >= 2) wt = 0; /* 1~2명만 */
+      if (zone === 'desk' && freeSeatCount('desk') === 0) wt = 0;
+      if (wt <= 0) return;
+      options.push({ zone: zone, wt: wt });
+      total += wt;
+    });
+    if (!total) return scheduleNext(id, 1600, 3200);
+    var r = Math.random() * total, pick = options[0].zone;
+    for (var i = 0; i < options.length; i++) {
+      r -= options[i].wt;
+      if (r <= 0) { pick = options[i].zone; break; }
+    }
+    moveTo(id, pick, {});
+  }
+
+  function autoTick() {
+    if (!AUTO.enabled) return;
+    var now = Date.now();
+    if (AUTO.holdUntil && now < AUTO.holdUntil) return;
+    STAFF.forEach(function (s) {
+      var a = actorOf(s.id);
+      if (a.path.length || a.moving) return;
+      var due = AUTO.nextDue[s.id];
+      if (typeof due !== 'number') { scheduleNext(s.id, 1400, 3200); return; }
+      if (now < due) return;
+      wander(s.id);
+    });
+  }
 
   function placeActor(id, zone, instant) {
     var a = actorOf(id);
-    var seat = seatFor(id, zone);
     a.home = zone;
     if (instant) {
-      a.x = seat.x; a.y = seat.y; a.path = [];
+      var seat = pickSeat(id, zone);
+      a.x = seat.x; a.y = seat.y;
+      a.zone = zone; a.seatIdx = seat.idx;
+      a.act = zone === 'meeting' ? 'meet' : zone;
+      a.path = []; a.moving = false; a.hop = 0;
+      scheduleNext(id, AUTO.idleMin, AUTO.idleMax);
       return;
     }
-    var gate = ZONES[zone] ? ZONES[zone].gate : HUB;
-    a.path = [{ x: HUB.x, y: HUB.y }, { x: gate.x, y: gate.y }, { x: seat.x, y: seat.y }];
-    /* 이미 그 구역 근처면 복도를 거치지 않고 바로 */
-    var dist = Math.abs(a.x - seat.x) + Math.abs(a.y - seat.y);
-    if (dist < 14) a.path = [{ x: seat.x, y: seat.y }];
+    moveTo(id, zone, {});
   }
 
   function placeEveryone(instant) {
-    STAFF.forEach(function (s) {
-      var id = s.id;
-      placeActor(id, homeZoneFor(id), instant);
+    STAFF.forEach(function (s, i) {
+      placeActor(s.id, homeZoneFor(s.id), instant);
+      if (instant) AUTO.nextDue[s.id] = Date.now() + 2400 + i * 900 + Math.random() * 1500;
     });
+  }
+
+  function clickLine(id) {
+    var a = actorOf(id);
+    if (a.path.length) {
+      var zn = ZONES[a.zone] ? ZONES[a.zone].name : '';
+      return zn ? zn + ' 쪽으로 가는 중이에요' : '잠깐 다녀올게요';
+    }
+    return activityLine(id);
   }
 
   function loadSprites() {
@@ -321,7 +491,8 @@
     var w = h * SPRITE_RATIO;
     var walkBob = a.path.length ? Math.abs(Math.sin(scene.t * 9 + a.bob)) * h * 0.035 : 0;
     var breathe = a.path.length ? 0 : Math.sin(scene.t * 1.7 + a.bob) * h * 0.006;
-    var top = py - h + walkBob * 0.4;
+    var hop = a.hop > 0 ? Math.sin(a.hop * Math.PI) * h * 0.075 : 0;
+    var top = py - h + walkBob * 0.4 - hop;
     var real = hasKey(id);
 
     /* 바닥 그림자 */
@@ -376,24 +547,34 @@
     var bx = px - bw / 2;
     var by = top - bh - 3;
     if (placedTags) {
-      for (var guard = 0; guard < 14; guard++) {
-        var hit = false;
-        for (var i = 0; i < placedTags.length; i++) {
-          var r = placedTags[i];
-          if (bx < r.x + r.w + 3 && bx + bw + 3 > r.x && by < r.y + r.h + 2 && by + bh + 2 > r.y) { hit = true; break; }
+      /* 이름표가 겹치면 위로 올리고, 그래도 겹치면 좌우로 살짝 비켜 놓습니다. */
+      var baseBx = bx, baseBy = by;
+      var offs = [0, -bw * 0.55, bw * 0.55, -bw * 0.95, bw * 0.95];
+      var settled = false;
+      for (var oi = 0; oi < offs.length && !settled; oi++) {
+        var tx = baseBx + offs[oi], ty = baseBy;
+        if (tx < 2 || tx + bw > scene.W - 2) continue;
+        for (var guard = 0; guard < 12; guard++) {
+          var hit = false;
+          for (var i = 0; i < placedTags.length; i++) {
+            var r = placedTags[i];
+            if (tx < r.x + r.w + 2.5 && tx + bw + 2.5 > r.x && ty < r.y + r.h + 2 && ty + bh + 2 > r.y) { hit = true; break; }
+          }
+          if (!hit) { bx = tx; by = ty; settled = true; break; }
+          ty -= bh + 2.5;
         }
-        if (!hit) break;
-        by -= bh + 3;
       }
+      if (by < 3) by = 3;
       placedTags.push({ x: bx, y: by, w: bw, h: bh });
     }
     var shifted = (top - bh - 4) - by;
-    if (shifted > 3) {
+    if (bx !== px - bw / 2 || shifted > 3) {
       ctx.save();
       ctx.strokeStyle = 'rgba(255,253,248,.75)';
       ctx.lineWidth = 1;
+      var cx = clamp(px, bx + 3, bx + bw - 3);
       ctx.beginPath();
-      ctx.moveTo(px, by + bh);
+      ctx.moveTo(cx, by + bh);
       ctx.lineTo(px, top - 2);
       ctx.stroke();
       ctx.restore();
@@ -449,6 +630,7 @@
     var changed = false;
     STAFF.forEach(function (s) {
       var a = actorOf(s.id);
+      if (a.hop > 0) a.hop = Math.max(0, a.hop - dt * 2.4);
       if (!a.path.length) return;
       var tgt = a.path[0];
       var dx = tgt.x - a.x, dy = tgt.y - a.y;
@@ -458,6 +640,7 @@
         a.x = tgt.x; a.y = tgt.y;
         a.path.shift();
         changed = true;
+        if (!a.path.length && a.moving) { a.moving = false; onArrive(s.id); }
       } else {
         a.x += (dx / dist) * step;
         a.y += (dy / dist) * step;
@@ -487,6 +670,7 @@
     scene.last = now;
     if (document.hidden) return;
     scene.t += dt;
+    autoTick();
     stepScene(dt);
     paintScene();
   }
@@ -609,23 +793,22 @@
     }
 
     if (key === 'desk') {
-      var workers = STAFF.filter(function (s) { return hasKey(s.id); });
+      var workers = zoneDwellers('desk');
       var body;
       if (!workers.length) {
-        body = '<p class="zone-desc">아직 실제 API 키가 없어요. ⚙️ 설정에서 키를 넣으면 이 자리로 출근합니다. 지금은 다섯 명 모두 라운지에서 데모로 대기 중이에요.</p>';
+        body = '<p class="zone-desc">지금은 데스크가 비어 있어요. 비서들이 오피스 곳곳을 돌며 일하고 있습니다. ⚙️ 설정에서 키를 넣으면 이 자리로 출근해요.</p>';
       } else {
         body = '<ul class="mini-list">' + workers.map(function (s) {
           var ac = agentCfg(s.id);
           var live = staffLiveLine(s.id);
+          var sub = hasKey(s.id) ? (PROVIDERS[ac.provider].label + ' · ' + modelOf(s)) : ('데모 모드 · ' + actSummary(s.id));
+          var tag = hasKey(s.id) ? '<span class="mi-tag is-real">근무</span>' : '<span class="mi-tag is-demo">데모</span>';
           return '<li class="mini-item"><img src="' + facePath(s.id) + '" alt="" /><div class="mi-main"><b>' + esc(s.full) + '</b>' +
-            '<span>' + esc(PROVIDERS[ac.provider].label + ' · ' + modelOf(s)) + (live ? ' · ' + esc(live) : '') + '</span></div>' +
-            '<span class="mi-tag is-real">근무</span></li>';
+            '<span>' + esc(sub) + (live ? ' · ' + esc(live) : '') + '</span></div>' + tag + '</li>';
         }).join('') + '</ul>';
       }
-      var demoWorkers = STAFF.filter(function (s) { return !hasKey(s.id); });
       return '<div class="zone-eyebrow"><span>💻 업무 데스크</span><span>' + workers.length + '명 근무</span></div>' +
-        '<h3 class="zone-title"><span class="zone-emoji">💻</span>근무 중인 비서</h3>' + body +
-        (demoWorkers.length ? '<p class="zone-desc">☕ 라운지에서 쉬는 중: ' + esc(demoWorkers.map(function (s) { return s.name; }).join(', ')) + '</p>' : '');
+        '<h3 class="zone-title"><span class="zone-emoji">💻</span>근무 중인 비서</h3>' + body;
     }
 
     if (key === 'meeting') {
@@ -646,14 +829,14 @@
     }
 
     if (key === 'lounge') {
-      var rest = STAFF.filter(function (s) { return !hasKey(s.id); });
+      var rest = zoneDwellers('lounge');
       return '<div class="zone-eyebrow"><span>☕ 라운지</span><span>' + rest.length + '명 휴식</span></div>' +
         '<h3 class="zone-title"><span class="zone-emoji">☕</span>쉬는 중인 비서</h3>' +
         (rest.length
           ? '<ul class="mini-list">' + rest.map(function (s) {
-            return '<li class="mini-item"><img src="' + facePath(s.id) + '" alt="" /><div class="mi-main"><b>' + esc(s.name) + '</b><span>' + esc(s.duty) + '</span></div><span class="mi-tag is-demo">데모</span></li>';
+            return '<li class="mini-item"><img src="' + facePath(s.id) + '" alt="" /><div class="mi-main"><b>' + esc(s.name) + '</b><span>' + esc(actSummary(s.id)) + '</span></div><span class="mi-tag is-demo">휴식</span></li>';
           }).join('') + '</ul>'
-          : '<p class="zone-desc">다섯 명 모두 실제 API로 출근했어요. 라운지가 조용하네요.</p>');
+          : '<p class="zone-desc">지금은 라운지가 조용하네요. 비서들이 다른 구역에서 일하고 있어요.</p>');
     }
 
     /* 기본: 오늘의 비서실 */
@@ -663,7 +846,7 @@
       '<ul class="mini-list">' + STAFF.map(function (s) {
         var live = staffLiveLine(s.id);
         return '<li class="mini-item"><img src="' + facePath(s.id) + '" alt="" /><div class="mi-main"><b>' + esc(s.full) + '</b><span>' +
-          esc(live || s.duty) + '</span></div><span class="mi-tag ' + (hasKey(s.id) ? 'is-real' : 'is-demo') + '">' +
+          esc(live || (actSummary(s.id) + ' · ' + s.duty)) + '</span></div><span class="mi-tag ' + (hasKey(s.id) ? 'is-real' : 'is-demo') + '">' +
           (hasKey(s.id) ? '실제' : '데모') + '</span></li>';
       }).join('') + '</ul>';
   }
@@ -1114,6 +1297,7 @@
       pushChat({ id: uid(), role: 'assistant', agentId: agentId, name: s.full, text: reply, live: !!live, ts: Date.now() });
       bumpUsage('msgs');
       say(agentId, reply.length > 90 ? reply.slice(0, 88) + '…' : reply);
+      if (hasKey(agentId)) moveTo(agentId, 'desk'); /* 실제 비서는 대답 마치고 자기 데스크로 */
       pushMessageRemote({ role: 'assistant', agentId: agentId, name: s.full, text: reply, ts: Date.now() });
       notifyTelegram({ kind: 'agent', senderName: s.full, senderEmoji: '🤖', text: reply });
       if (!ui.chatOpen) {
@@ -1169,6 +1353,7 @@
     if (!ui.chatOpen) setChatOpen(true);
 
     pushChat({ id: uid(), role: 'system', text: '📣 회의가 시작됐어요 · ' + topic, ts: Date.now() });
+    AUTO.holdUntil = Date.now() + 300000; /* 회의 중에는 자동 이동을 멈춥니다 */
     STAFF.forEach(function (s) { placeActor(s.id, 'meeting'); });
 
     var lines = [];
@@ -1222,7 +1407,7 @@
     addShelfItem(memo, true);
     pushChat({ id: uid(), role: 'system', text: '✅ 회의가 끝났어요. 메모를 자료실에 꽂았습니다.', ts: Date.now() });
     toast('📚 회의 메모를 자료실에 저장했어요');
-    setTimeout(function () { placeEveryone(); }, 1400);
+    setTimeout(function () { AUTO.holdUntil = 0; placeEveryone(); }, 1400);
     notifyTelegram({ kind: 'meeting', senderName: '회의실', senderEmoji: '📣', text: topic + '\n' + summary.slice(0, 1200) });
     renderZone();
   }
@@ -1885,11 +2070,12 @@
   }
 
   function cafeRest() {
+    AUTO.holdUntil = Date.now() + 12500; /* 쉬는 동안에는 자동 이동을 멈춥니다 */
     STAFF.forEach(function (s) { placeActor(s.id, 'lounge'); });
     toast('☕ 다섯 명이 라운지로 내려갔어요');
     say('hayun', '커피 한 잔 하고 올게요!');
     pushChat({ id: uid(), role: 'system', text: '☕ 잠깐 카페 휴식 — 다섯 명이 라운지에 모였어요.', ts: Date.now() });
-    setTimeout(function () { placeEveryone(); }, 12000);
+    setTimeout(function () { AUTO.holdUntil = 0; placeEveryone(); }, 12000);
     renderZone();
   }
 
@@ -1958,7 +2144,7 @@
           write(LS.ui, ui);
           renderTargets();
           setChatOpen(true);
-          say(hit, meta(hit).duty);
+          say(hit, clickLine(hit));
         }
       } catch (e) { /* 무시 */ }
     });
@@ -2229,10 +2415,11 @@
   window.AIOffice = {
     send: function (t) { sendMessage(t); },
     openZone: openZone,
+    goto: function (id, zone) { moveTo(id, zone, {}); },
     state: function () {
       var pos = {};
       Object.keys(scene.actors).forEach(function (k) {
-        pos[k] = { x: Math.round(scene.actors[k].x * 10) / 10, y: Math.round(scene.actors[k].y * 10) / 10, home: scene.actors[k].home };
+        pos[k] = { x: Math.round(scene.actors[k].x * 10) / 10, y: Math.round(scene.actors[k].y * 10) / 10, home: scene.actors[k].home, zone: scene.actors[k].zone, act: scene.actors[k].act, moving: scene.actors[k].path.length > 0, say: scene.actors[k].sayUntil > Date.now() ? scene.actors[k].say : '' };
       });
       return { cfg: cfg, chat: chat, shelf: shelf, real: realCount(), zone: ui.zone, actors: pos, stage: { w: scene.W, h: scene.H } };
     }
