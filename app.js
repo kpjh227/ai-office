@@ -2026,7 +2026,10 @@
       if (!ev.target.closest('#actionMenu') && !ev.target.closest('#btnMenu')) toggleMenu(false);
     });
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') { toggleMenu(false); clearPinSheet(); }
+      if (ev.key !== 'Escape') return;
+      toggleMenu(false);
+      clearPinSheet();
+      if ($$('.modal:not([hidden])').length) closeAllModals();
     });
 
     /* 설정 */
@@ -2104,6 +2107,16 @@
     });
 
     /* 자료실 */
+    $('#agentSettings').addEventListener('change', function (ev) {
+      var sel = ev.target.closest ? ev.target.closest('select[data-f="provider"]') : null;
+      if (!sel) return;
+      var card = sel.closest('.agent-card');
+      var model = card ? card.querySelector('[data-f="model"]') : null;
+      if (model) {
+        model.value = '';
+        model.placeholder = PROVIDERS[sel.value] ? PROVIDERS[sel.value].model : '';
+      }
+    });
     $('#btnAddNote').addEventListener('click', function () {
       var form = $('#noteForm');
       form.hidden = false;
