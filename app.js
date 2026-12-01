@@ -69,21 +69,33 @@
 
   var HUB = { x: 47, y: 46 };
 
+  /* 좌석 좌표는 assets/office-3d.png 의 실제 가구 위치에서 읽었습니다.
+     x,y = 앉는 자리(의자 방석·소파 쿠션), face = 앉았을 때 바라보는 방향,
+     mx,my = 그 자리 책상의 모니터 화면 중심(작업 중 빛 이펙트용). */
   var DESK_SEATS = [
-    { x: 34, y: 64 }, { x: 47, y: 62 }, { x: 61, y: 58 },
-    { x: 34, y: 79 }, { x: 47, y: 78 }
+    { x: 38.9, y: 61.0, face: -1, mx: 35.9, my: 53.6 },
+    { x: 51.8, y: 58.4, face: -1, mx: 49.5, my: 50.0 },
+    { x: 64.8, y: 54.3, face: -1, mx: 62.7, my: 46.8 },
+    { x: 38.7, y: 77.8, face: -1, mx: 37.3, my: 68.9 },
+    { x: 52.8, y: 73.8, face: -1, mx: 51.2, my: 65.0 },
+    { x: 66.0, y: 69.3, face: -1, mx: 64.5, my: 61.3 }
   ];
   var LOUNGE_SEATS = [
-    { x: 64, y: 63 }, { x: 74, y: 62 }, { x: 84, y: 77 },
-    { x: 68, y: 79 }, { x: 79, y: 81 }
+    { x: 79.6, y: 68.2, face: -1, dy: 0.03 },
+    { x: 82.8, y: 71.8, face: -1, dy: 0.03 },
+    { x: 66.8, y: 80.2, face: 1 }
   ];
   var MEET_SEATS = [
-    { x: 11, y: 34 }, { x: 18, y: 30 }, { x: 26, y: 36 },
-    { x: 12, y: 47 }, { x: 21, y: 48 }
+    { x: 15.0, y: 31.2, face: 1 },
+    { x: 22.7, y: 35.3, face: -1 },
+    { x: 9.3, y: 36.8, face: 1 },
+    { x: 13.6, y: 40.9, face: 1 },
+    { x: 22.0, y: 41.6, face: -1 }
   ];
   var COMMAND_SEATS = [
-    { x: 46, y: 30 }, { x: 58, y: 30 }, { x: 44, y: 35 },
-    { x: 59, y: 35 }, { x: 51, y: 37 }
+    { x: 47.3, y: 22.8, face: 1 },
+    { x: 49.4, y: 34.7, face: -1 },
+    { x: 57.7, y: 34.7, face: -1 }
   ];
   var SHELF_SEATS = [
     { x: 78, y: 45 }, { x: 85, y: 46 }, { x: 88, y: 41 },
@@ -246,7 +258,7 @@
         x: 47, y: 70, path: [], speed: 12,
         facing: 1, bob: Math.random() * 6,
         say: '', sayUntil: 0, home: 'lounge',
-        zone: 'lounge', act: 'lounge', seatIdx: 0,
+        zone: 'lounge', act: 'lounge', seatIdx: 0, seatFace: 1, seatScreen: null, seatDy: 0,
         moving: false, hop: 0, lastLine: ''
       };
     }
@@ -284,7 +296,7 @@
   function pickSeat(id, zone, wanted) {
     var seats = seatListFor(zone);
     if (typeof wanted === 'number' && wanted >= 0 && wanted < seats.length) {
-      return { idx: wanted, x: seats[wanted].x, y: seats[wanted].y };
+      return { idx: wanted, x: seats[wanted].x, y: seats[wanted].y, face: seats[wanted].face, mx: seats[wanted].mx, my: seats[wanted].my, dy: seats[wanted].dy };
     }
     var used = {};
     STAFF.forEach(function (s) {
@@ -296,7 +308,7 @@
     for (var i = 0; i < seats.length; i++) if (!used[i]) free.push(i);
     if (!free.length) { for (var j = 0; j < seats.length; j++) free.push(j); }
     var idx = free[Math.floor(Math.random() * free.length)];
-    return { idx: idx, x: seats[idx].x, y: seats[idx].y };
+    return { idx: idx, x: seats[idx].x, y: seats[idx].y, face: seats[idx].face, mx: seats[idx].mx, my: seats[idx].my, dy: seats[idx].dy };
   }
 
   function distTo(a, p) {
@@ -319,6 +331,13 @@
   }
 
   function homeZoneFor(id) { return hasKey(id) ? 'desk' : 'lounge'; }
+  /* 집(라운지/데스크) 자리가 다 찼으면 빈 자리가 있는 곳으로 보냅니다. */
+  function homeWithRoom(id) {
+    var home = homeZoneFor(id);
+    if (freeSeatCount(home) > 0) return home;
+    if (freeSeatCount('shelf') > 0) return 'shelf';
+    return home;
+  }
   function actOf(id) { var a = actorOf(id); return a.act || actorZone(id); }
   function actSummary(id) {
     var set = ACTS[actOf(id)] || ACTS.desk;
@@ -371,6 +390,9 @@
     }
     a.zone = zone;
     a.seatIdx = seat.idx;
+    a.seatFace = seat.face || 1;
+    a.seatDy = seat.dy || 0;
+    a.seatScreen = (typeof seat.mx === 'number') ? { x: seat.mx, y: seat.my } : null;
     a.act = opts.act || (zone === 'meeting' ? 'meet' : zone);
     a.path = path.concat([{ x: seat.x, y: seat.y }]);
     a.moving = true;
@@ -402,7 +424,8 @@
       /* 같은 자리에 계속 머물지 않게 하되, 실제 비서의 업무 데스크는 우선 유지 */
       if (zone === cur) wt *= (hasKey(id) && zone === 'desk') ? 2 : 0.25;
       if (zone === 'meeting' && cur !== 'meeting' && meetingCount() >= 2) wt = 0; /* 1~2명만 */
-      if (zone === 'desk' && freeSeatCount('desk') === 0) wt = 0;
+      /* 자리가 다 찬 구역으로는 앉으러 가지 않습니다 */
+      if (zone !== 'shelf' && cur !== zone && freeSeatCount(zone) === 0) wt = 0;
       if (wt <= 0) return;
       options.push({ zone: zone, wt: wt });
       total += wt;
@@ -437,6 +460,9 @@
       var seat = pickSeat(id, zone);
       a.x = seat.x; a.y = seat.y;
       a.zone = zone; a.seatIdx = seat.idx;
+      a.seatFace = seat.face || 1;
+      a.seatDy = seat.dy || 0;
+      a.seatScreen = (typeof seat.mx === 'number') ? { x: seat.mx, y: seat.my } : null;
       a.act = zone === 'meeting' ? 'meet' : zone;
       a.path = []; a.moving = false; a.hop = 0;
       scheduleNext(id, AUTO.idleMin, AUTO.idleMax);
@@ -446,8 +472,14 @@
   }
 
   function placeEveryone(instant) {
+    /* 먼저 모두 자리를 비워 두고 순서대로 앉혀서 같은 자리에 겹치지 않게 합니다. */
+    STAFF.forEach(function (s) {
+      var a = actorOf(s.id);
+      a.zone = '';
+      a.seatIdx = -1;
+    });
     STAFF.forEach(function (s, i) {
-      placeActor(s.id, homeZoneFor(s.id), instant);
+      placeActor(s.id, homeWithRoom(s.id), instant);
       if (instant) AUTO.nextDue[s.id] = Date.now() + 2400 + i * 900 + Math.random() * 1500;
     });
   }
@@ -466,6 +498,9 @@
       var img = new Image();
       img.src = spritePath(s.id, 'stand');
       scene.imgs[s.id] = img;
+      var sit = new Image();
+      sit.src = spritePath(s.id, 'sit');
+      scene.imgs[s.id + '~sit'] = sit;
     });
   }
 
@@ -492,6 +527,71 @@
     ctx.closePath();
   }
 
+  /* ---------------- 착석 반응 ----------------
+     의자·소파에 도착하면 -sit.png 로 바꿔 앉고 자리마다 다른 반응을 보입니다.
+     desk: 타자 치는 리듬 + 모니터 화면 빛 / lounge: 느긋한 호흡 + ☕
+     meet: 💬 / command: 📋 현황 점검 */
+  var SIT_KIND = { desk: 'type', lounge: 'rest', meet: 'talk', command: 'check' };
+  var SIT_SCALE = 0.92; /* 앉은 모습은 서 있는 모습보다 조금 작게 */
+  var SIT_FOOT = 0.36; /* 좌석 기준점에서 스프라이트 바닥까지 (스프라이트 높이 대비) */
+
+  function sitKind(a) {
+    if (a.path.length || a.moving) return '';
+    return SIT_KIND[a.act || a.zone] || '';
+  }
+
+  /* 책상 모니터에서 새어 나오는 작업 중 빛과 흐르는 코드 줄 */
+  function drawScreenLight(ctx, a) {
+    var s = a.seatScreen;
+    if (!s) return;
+    var cx = (s.x / 100) * scene.W;
+    var cy = (s.y / 100) * scene.H;
+    var sw = Math.max(5, scene.W * 0.045);
+    var sh = Math.max(4, scene.H * 0.038);
+    var pulse = 0.5 + 0.5 * Math.sin(scene.t * 3.1 + a.bob);
+    ctx.save();
+    var g = ctx.createRadialGradient(cx, cy, 1, cx, cy, sw * 2.0);
+    g.addColorStop(0, 'rgba(255, 247, 222, ' + (0.30 + pulse * 0.22).toFixed(3) + ')');
+    g.addColorStop(0.5, 'rgba(255, 240, 205, ' + (0.10 + pulse * 0.10).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(255, 236, 190, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, sw * 2.0, sh * 1.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    /* 화면 위를 흐르는 작은 코드 줄 */
+    ctx.fillStyle = 'rgba(178, 232, 255, ' + (0.35 + pulse * 0.45).toFixed(3) + ')';
+    for (var i = 0; i < 3; i++) {
+      var seed = Math.floor(scene.t * 1.7 + i * 1.7 + a.bob);
+      var lw = sw * (0.22 + 0.30 * ((Math.sin(seed * 2.3) + 1) / 2));
+      var ly = cy - sh * 0.34 + sh * 0.27 * i;
+      roundRect(ctx, cx - sw * 0.32, ly, lw, Math.max(1, sh * 0.075), 1.2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* 앉은 자리에서 떠오르는 작은 반응 아이콘 (☕ · 💬 · 📋) */
+  function drawReaction(ctx, kind, a, px, top, h, w) {
+    var icon = kind === 'rest' ? '☕' : (kind === 'talk' ? '💬' : '📋');
+    var fs = clamp(Math.round(h * 0.135), 8, 14);
+    var bx = px + (a.seatFace < 0 ? -w * 0.46 : w * 0.46);
+    var by = top + h * 0.30 + Math.sin(scene.t * 1.9 + a.bob) * h * 0.014;
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = 'rgba(255, 253, 248, .9)';
+    ctx.beginPath();
+    ctx.arc(bx, by, fs * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(210, 192, 168, .55)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.font = fs + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(icon, bx, by + fs * 0.06);
+    ctx.restore();
+  }
+
   function drawActor(ctx, a, placedTags) {
     var id = a.id;
     var m = meta(id);
@@ -499,27 +599,51 @@
     var py = (a.y / 100) * scene.H;
     var h = scene.H * SPRITE_H;
     var w = h * SPRITE_RATIO;
-    var walkBob = a.path.length ? Math.abs(Math.sin(scene.t * 9 + a.bob)) * h * 0.035 : 0;
-    var breathe = a.path.length ? 0 : Math.sin(scene.t * 1.7 + a.bob) * h * 0.006;
-    var hop = a.hop > 0 ? Math.sin(a.hop * Math.PI) * h * 0.075 : 0;
-    var top = py - h + walkBob * 0.4 - hop;
+    var kind = sitKind(a);
+    var hStand = h;
+    var walkBob = a.path.length ? Math.abs(Math.sin(scene.t * 9 + a.bob)) * hStand * 0.035 : 0;
+    var hop = a.hop > 0 ? Math.sin(a.hop * Math.PI) * hStand * 0.075 : 0;
+    var breathe = 0, typeBob = 0, sway = 0, bottom;
+    if (kind) {
+      h = hStand * SIT_SCALE;
+      /* 앉은 자세: 엉덩이를 좌석에 붙이고 다리는 의자 앞으로 */
+      var br = kind === 'rest'
+        ? Math.sin(scene.t * 1.15 + a.bob) * h * 0.012
+        : Math.sin(scene.t * 1.7 + a.bob) * h * 0.005;
+      if (kind === 'type') {
+        typeBob = (Math.sin(scene.t * 12.4 + a.bob) * 0.6 + Math.sin(scene.t * 7.1 + a.bob * 2.3) * 0.4) * h * 0.007;
+        sway = Math.sin(scene.t * 4.2 + a.bob) * h * 0.004;
+      }
+      bottom = py + h * (SIT_FOOT + (a.seatDy || 0)) + hop * 0.35 + br + typeBob;
+    } else {
+      breathe = Math.sin(scene.t * 1.7 + a.bob) * h * 0.006;
+      bottom = py + walkBob * 0.4 - hop + breathe;
+    }
+    w = h * SPRITE_RATIO;
+    var top = bottom - h;
     var real = hasKey(id);
 
-    /* 바닥 그림자 */
-    ctx.save();
-    ctx.globalAlpha = 0.22;
-    ctx.fillStyle = '#3a2a1a';
-    ctx.beginPath();
-    ctx.ellipse(px, py - 1, w * 0.24, h * 0.032, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    /* 책상 모니터 빛은 캐릭터 뒤에 깔아 캐릭터를 가리지 않게 */
+    if (kind === 'type') drawScreenLight(ctx, a);
+
+    /* 바닥 그림자 (앉았을 때는 의자 그림자가 이미 있어 생략) */
+    if (!kind) {
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#3a2a1a';
+      ctx.beginPath();
+      ctx.ellipse(px, py - 1, w * 0.24, h * 0.032, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     /* 캐릭터 */
-    var img = scene.imgs[id];
+    var img = scene.imgs[kind ? id + '~sit' : id];
     if (img && img.complete && img.naturalWidth) {
       ctx.save();
-      ctx.translate(px, top + h + breathe);
-      if (a.facing < 0) ctx.scale(-1, 1);
+      ctx.translate(px + sway, bottom);
+      var dir = kind ? (a.seatFace || 1) : a.facing;
+      if (dir < 0) ctx.scale(-1, 1);
       try { ctx.drawImage(img, -w / 2, -h, w, h); } catch (e) { /* 그리기 실패는 무시 */ }
       ctx.restore();
     } else {
@@ -599,6 +723,9 @@
     ctx.textBaseline = 'middle';
     ctx.fillText(name, px, by + bh / 2 + 0.5);
     ctx.restore();
+
+    /* 앉은 자리의 반응 아이콘 (☕ · 💬 · 📋) — 타자는 모니터 빛으로 보여 줍니다 */
+    if (kind && kind !== 'type') drawReaction(ctx, kind, a, px, top, h, w);
 
     /* 말풍선 */
     if (a.say && a.sayUntil > Date.now()) {

@@ -4,15 +4,15 @@
    - live-status.json 은 절대 캐시하지 않습니다(실시간 복호화)
    - CACHE 버전을 올리면 새 배포가 바로 반영됩니다.
    ============================================================ */
-var CACHE = 'ai-office-3d-v24';
+var CACHE = 'ai-office-3d-v25';
 var CORE = [
   './',
   './index.html',
-  './app.css?v=24',
-  './app.js?v=24',
-  './lock.css?v=24',
-  './lock.js?v=24',
-  './firebase-config.js?v=24',
+  './app.css?v=25',
+  './app.js?v=25',
+  './lock.css?v=25',
+  './lock.js?v=25',
+  './firebase-config.js?v=25',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
@@ -24,6 +24,11 @@ var CORE = [
   './assets/chars/hayun-stand.png',
   './assets/chars/seojun-stand.png',
   './assets/chars/yujin-stand.png',
+  './assets/chars/nico-sit.png',
+  './assets/chars/minjae-sit.png',
+  './assets/chars/hayun-sit.png',
+  './assets/chars/seojun-sit.png',
+  './assets/chars/yujin-sit.png',
   './assets/chars/nico-face.png',
   './assets/chars/minjae-face.png',
   './assets/chars/hayun-face.png',
