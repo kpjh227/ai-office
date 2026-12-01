@@ -326,7 +326,13 @@
   }
   function activityLine(id) {
     var a = actorOf(id);
-    var set = ACTS[actOf(id)] || ACTS.desk;
+    var act = actOf(id);
+    /* 회의실에 혼자 있을 때는 대화 대신 안건을 정리하는 중으로 */
+    if (act === 'meet' && meetingCount() < 2) {
+      a.lastLine = '회의실에서 안건 정리 중';
+      return a.lastLine;
+    }
+    var set = ACTS[act] || ACTS.desk;
     var pool = set.lines.filter(function (l) { return l !== a.lastLine; });
     if (!pool.length) pool = set.lines;
     var line = pool[Math.floor(Math.random() * pool.length)];
