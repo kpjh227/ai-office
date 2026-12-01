@@ -339,13 +339,17 @@
     a.lastLine = line;
     return line;
   }
-  function bubbleRoom() {
-    var now = Date.now(), n = 0;
+  function bubbleRoom(id) {
+    var now = Date.now(), n = 0, near = false;
+    var me = id ? actorOf(id) : null;
     STAFF.forEach(function (s) {
       var a = actorOf(s.id);
-      if (a.say && a.sayUntil > now) n++;
+      if (!(a.say && a.sayUntil > now)) return;
+      n++;
+      /* 바로 옆 사람의 말풍선과는 겹치므로 양보합니다. */
+      if (me && s.id !== id && distTo(me, a) < 14) near = true;
     });
-    return n < 2;
+    return !near && n < 2;
   }
 
   function scheduleNext(id, lo, hi) {
@@ -382,7 +386,7 @@
     var a = actorOf(id);
     a.hop = 1;
     var hasBubble = a.say && a.sayUntil > Date.now();
-    if (!hasBubble && bubbleRoom()) say(id, activityLine(id));
+    if (!hasBubble && bubbleRoom(id)) say(id, activityLine(id));
     scheduleNext(id, AUTO.idleMin, AUTO.idleMax);
     if (!ui.zone || ui.zone === 'desk' || ui.zone === 'lounge') renderZone();
   }
